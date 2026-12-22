@@ -36,6 +36,7 @@
         <button onclick="showTab('dashboard')" class="tab-btn px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap" data-i18n="nav_dash"></button>
         <button onclick="showTab('orders_new')" class="tab-btn px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap" data-i18n="nav_new"></button>
         <button onclick="showTab('dispatch')" class="tab-btn px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap" data-i18n="nav_dispatch"></button>
+        <button onclick="showTab('clients')" class="tab-btn px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap" data-i18n="nav_clients"></button>
         <button onclick="showTab('inventory')" class="tab-btn px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap" data-i18n="nav_inv"></button>
         <button onclick="showTab('excel')" class="tab-btn px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap" data-i18n="nav_excel"></button>
         <button onclick="showTab('config')" class="tab-btn px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap" data-i18n="nav_cfg"></button>
@@ -97,12 +98,13 @@
         <form id="orderForm" class="space-y-3">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold mb-1" data-i18n="lbl_client"></label>
-              <input id="oClient" required class="w-full border rounded px-3 py-2 text-sm" />
+              <label class="block text-xs font-semibold mb-1" data-i18n="lbl_phone"></label>
+              <input id="oPhone" required placeholder="97250... / 050..." oninput="handlePhoneLookup()" onblur="handlePhoneLookup()" class="w-full border rounded px-3 py-2 text-sm" />
+              <div id="clientLookupHint" class="text-xs text-emerald-700 font-medium mt-1 min-h-[1rem]"></div>
             </div>
             <div>
-              <label class="block text-xs font-semibold mb-1" data-i18n="lbl_phone"></label>
-              <input id="oPhone" required placeholder="97250..." class="w-full border rounded px-3 py-2 text-sm" />
+              <label class="block text-xs font-semibold mb-1" data-i18n="lbl_client"></label>
+              <input id="oClient" required class="w-full border rounded px-3 py-2 text-sm" />
             </div>
             <div>
               <label class="block text-xs font-semibold mb-1" data-i18n="lbl_ishuv"></label>
@@ -155,6 +157,40 @@
         <button onclick="clearFilters()" class="border px-3 py-1.5 rounded text-sm hover:bg-slate-50" data-i18n="btn_clear_filters"></button>
       </div>
       <div id="ordersList" class="space-y-6"></div>
+    </section>
+
+    <!-- CLIENTES -->
+    <section id="tab-clients" class="tab-panel hidden space-y-4">
+      <div class="bg-white p-5 rounded-xl shadow space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-bold" data-i18n="clients_title"></h2>
+          <div class="flex flex-wrap gap-2">
+            <input id="clientSearch" oninput="renderClients()" placeholder="Buscar celular / nombre..." class="border rounded px-3 py-1.5 text-sm" />
+            <button onclick="syncClientsFromOrders()" class="bg-slate-700 text-white px-3 py-1.5 rounded text-sm" data-i18n="btn_sync_clients"></button>
+          </div>
+        </div>
+        <form id="clientForm" onsubmit="saveClientManual(event)" class="grid grid-cols-1 md:grid-cols-5 gap-2 pt-2 border-t">
+          <input id="cPhone" required placeholder="050..." class="border rounded px-3 py-2 text-sm" />
+          <input id="cName" required data-i18n-placeholder="lbl_client" placeholder="Nombre" class="border rounded px-3 py-2 text-sm" />
+          <select id="cIshuv" class="border rounded px-3 py-2 text-sm"></select>
+          <input id="cAddress" required data-i18n-placeholder="lbl_address" placeholder="Dirección" class="border rounded px-3 py-2 text-sm" />
+          <button type="submit" class="bg-primary text-white px-4 py-2 rounded text-sm font-semibold" data-i18n="btn_save_client"></button>
+        </form>
+      </div>
+      <div class="bg-white rounded-xl shadow overflow-x-auto">
+        <table class="w-full text-sm text-start">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+            <tr>
+              <th class="px-4 py-3 text-start" data-i18n="lbl_phone"></th>
+              <th class="px-4 py-3 text-start" data-i18n="lbl_client"></th>
+              <th class="px-4 py-3 text-start" data-i18n="lbl_ishuv"></th>
+              <th class="px-4 py-3 text-start" data-i18n="lbl_address"></th>
+              <th class="px-4 py-3 text-end" data-i18n="lbl_actions"></th>
+            </tr>
+          </thead>
+          <tbody id="clientsTable" class="divide-y"></tbody>
+        </table>
+      </div>
     </section>
 
     <!-- INVENTARIO -->
@@ -214,68 +250,13 @@
   </main>
 
   <script>
+    // MÓDULO 1: STORAGE / NUBE
     const API_URL = 'https://script.google.com/macros/s/AKfycbxDxi9AmeFdfiGGkJScISITaNePLO-1rqBK2BPFwZrVBzgQvNVr86O6W5G711OJlb6a/exec';
     let cloudStatusKey = 'sync_loading';
 
-    const I18N = {
-      es: {
-        dir: 'ltr',
-        nav_dash: 'Panel', nav_new: 'Nuevo Pedido', nav_dispatch: 'Despachos', nav_inv: 'Inventario', nav_excel: 'Excel', nav_cfg: 'Configuración',
-        kpi_title: 'Resumen Operativo', kpi_total: 'Total Pedidos', kpi_pending: 'Pendientes', kpi_delivered: 'Entregados', kpi_unpaid: 'Por Cobrar',
-        cons_title: 'Consolidado por Ishuv', cons_hint: 'Haz clic en una fila para ver sus pedidos', cons_cylinders: 'Total Balones', cons_breakdown: 'Detalle por Balón',
-        new_order_title: 'Registrar Nuevo Pedido', lbl_client: 'Cliente', lbl_phone: 'Teléfono', lbl_ishuv: 'Ishuv', lbl_date: 'Fecha', lbl_address: 'Dirección', lbl_product: 'Balón de Gas', lbl_qty: 'Cantidad', btn_save_order: 'Guardar Pedido',
-        lbl_filter_ishuv: 'Filtrar Ishuv', lbl_status: 'Estado', st_pending: 'Pendientes', st_all: 'Todos', st_delivered: 'Entregados', st_unpaid: 'Por Cobrar', btn_clear_filters: 'Limpiar',
-        badge_delivered: 'Entregado', badge_pending: 'Pendiente', badge_paid_full: 'Entregado y Pagado',
-        btn_mark_delivered: 'Marcar Entregado', btn_paid: '✓ Pagado', btn_unpaid: 'Por Cobrar', btn_pay_req: 'Cobrar Bit/PayBox', btn_delete: 'Borrar',
-        confirm_delete: '¿Seguro que deseas borrar este pedido? Si ya estaba entregado, las unidades volverán al inventario.',
-        empty_orders: 'Sin pedidos para este filtro.', group_orders: 'pedidos', group_cylinders: 'balones',
-        inv_entry_title: 'Entrada de Inventario', btn_add_stock: '+ Entrada', inv_stock_title: 'Stock Actual', inv_kardex_title: 'Movimientos (Kardex)',
-        mov_in: 'Entrada', mov_out: 'Salida Entrega', mov_rev: 'Reverso Borrado', empty_mov: 'Sin movimientos.',
-        excel_title: 'Carga y Exportación Masiva Excel (.xlsx)', btn_export_excel: 'Descargar Pedidos / Plantilla', btn_import_excel: 'Subir Excel (.xlsx)',
-        excel_hint: 'Columnas: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'Pedidos importados: ',
-        cfg_wa_title: 'Plantilla WhatsApp Cobro (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (separados por coma)', cfg_products_title: 'Productos / Balones (separados por coma)', btn_save: 'Guardar', btn_save_masters: 'Guardar Maestros',
-        sync_local: 'Local', sync_loading: 'Cargando...', sync_saving: 'Sincronizando...', sync_ok: 'Nube OK', sync_err: 'Error Nube'
-      },
-      en: {
-        dir: 'ltr',
-        nav_dash: 'Dashboard', nav_new: 'New Order', nav_dispatch: 'Dispatch', nav_inv: 'Inventory', nav_excel: 'Excel', nav_cfg: 'Settings',
-        kpi_title: 'Operations Summary', kpi_total: 'Total Orders', kpi_pending: 'Pending', kpi_delivered: 'Delivered', kpi_unpaid: 'Unpaid',
-        cons_title: 'Summary by Ishuv', cons_hint: 'Click any row to view its orders', cons_cylinders: 'Total Cylinders', cons_breakdown: 'Breakdown by Type',
-        new_order_title: 'Create New Order', lbl_client: 'Customer', lbl_phone: 'Phone', lbl_ishuv: 'Ishuv', lbl_date: 'Date', lbl_address: 'Address', lbl_product: 'Gas Cylinder', lbl_qty: 'Qty', btn_save_order: 'Save Order',
-        lbl_filter_ishuv: 'Filter Ishuv', lbl_status: 'Status', st_pending: 'Pending', st_all: 'All', st_delivered: 'Delivered', st_unpaid: 'Unpaid', btn_clear_filters: 'Clear',
-        badge_delivered: 'Delivered', badge_pending: 'Pending', badge_paid_full: 'Delivered & Paid',
-        btn_mark_delivered: 'Mark Delivered', btn_paid: '✓ Paid', btn_unpaid: 'Unpaid', btn_pay_req: 'Request Bit/PayBox', btn_delete: 'Delete',
-        confirm_delete: 'Delete this order? If it was already delivered, stock will be returned to inventory.',
-        empty_orders: 'No orders match this filter.', group_orders: 'orders', group_cylinders: 'cylinders',
-        inv_entry_title: 'Inventory Receipt', btn_add_stock: '+ Add Stock', inv_stock_title: 'Current Stock', inv_kardex_title: 'Stock Movements',
-        mov_in: 'Receipt', mov_out: 'Delivery Out', mov_rev: 'Delete Reversal', empty_mov: 'No movements.',
-        excel_title: 'Bulk Excel Import / Export (.xlsx)', btn_export_excel: 'Download Orders / Template', btn_import_excel: 'Upload Excel (.xlsx)',
-        excel_hint: 'Columns: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'Orders imported: ',
-        cfg_wa_title: 'WhatsApp Payment Template (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (comma separated)', cfg_products_title: 'Products / Cylinders (comma separated)', btn_save: 'Save', btn_save_masters: 'Save Master Data',
-        sync_local: 'Local', sync_loading: 'Loading...', sync_saving: 'Syncing...', sync_ok: 'Cloud OK', sync_err: 'Cloud Error'
-      },
-      he: {
-        dir: 'rtl',
-        nav_dash: 'לוּחַ בַּקָּרָה', nav_new: 'הַזְמָנָה חֲדָשָׁה', nav_dispatch: 'מִשְׁלוֹחִים', nav_inv: 'מְלַאי', nav_excel: 'אַקְסֶל', nav_cfg: 'הַגְדָּרוֹת',
-        kpi_title: 'סִכּוּם תִּפְעוּלִי', kpi_total: 'סַךְ הַזְמָנוֹת', kpi_pending: 'מַמְתִּינִים', kpi_delivered: 'נִמְסְרוּ', kpi_unpaid: 'לְתַשְׁלוּם',
-        cons_title: 'רִכּוּז לְפִי יִשּׁוּב', cons_hint: 'לְחַץ עַל שׁוּרָה כְּדֵי לִצְפּוֹת בַּהַזְמָנוֹת', cons_cylinders: 'סַךְ בָּלוֹנִים', cons_breakdown: 'פֵּרוּט לְפִי סוּג',
-        new_order_title: 'פְּתִיחַת הַזְמָנָה חֲדָשָׁה', lbl_client: 'לָקוֹחַ', lbl_phone: 'טֵלֵפוֹן', lbl_ishuv: 'יִשּׁוּב', lbl_date: 'תַּאֲרִיךְ', lbl_address: 'כְּתוֹבֶת', lbl_product: 'בָּלוֹן גַּז', lbl_qty: 'כַּמּוּת', btn_save_order: 'שְׁמוֹר הַזְמָנָה',
-        lbl_filter_ishuv: 'סִנּוּן יִשּׁוּב', lbl_status: 'סְטָטוּס', st_pending: 'מַמְתִּינִים', st_all: 'הַכֹּל', st_delivered: 'נִמְסְרוּ', st_unpaid: 'לְתַשְׁלוּם', btn_clear_filters: 'נַקֵּה',
-        badge_delivered: 'נִמְסַר', badge_pending: 'מַמְתִּין', badge_paid_full: 'נִמְסַר וְשֻׁלַּם',
-        btn_mark_delivered: 'סַמֵּן כְּנִמְסַר', btn_paid: '✓ שֻׁלַּם', btn_unpaid: 'לְתַשְׁלוּם', btn_pay_req: 'שְׁלַח דְּרִישַׁת Bit/PayBox', btn_delete: 'מְחַק',
-        confirm_delete: 'לִמְחוֹק אֶת הַהַזְמָנָה? אִם כְּבָר נִמְסְרָה, הַכַּמּוּת תֻּחְזַר לַמְּלַאי.',
-        empty_orders: 'אֵין הַזְמָנוֹת לַסִּנּוּן הַזֶּה.', group_orders: 'הַזְמָנוֹת', group_cylinders: 'בָּלוֹנִים',
-        inv_entry_title: 'קְלִיטַת מְלַאי', btn_add_stock: '+ הוֹסָפָה', inv_stock_title: 'מְלַאי נוֹכְחִי', inv_kardex_title: 'תְּנוּעוֹת מְלַאי',
-        mov_in: 'כְּנִיסָה', mov_out: 'יְצִיאַת מִשְׁלוֹחַ', mov_rev: 'בִּטּוּל מְחִיקָה', empty_mov: 'אֵין תְּנוּעוֹת.',
-        excel_title: 'יִבּוּא וְיִצּוּא אַקְסֶל (.xlsx)', btn_export_excel: 'הוֹרָדַת הַזְמָנוֹת / תַּבְנִית', btn_import_excel: 'הַעֲלָאַת אַקְסֶל (.xlsx)',
-        excel_hint: 'עַמּוּדוֹת: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'הַזְמָנוֹת שֶׁיֻּבְּאוּ: ',
-        cfg_wa_title: 'תַּבְנִית WhatsApp לְתַשְׁלוּם (Bit / PayBox)', cfg_ishuvim_title: 'יִשּׁוּבִים (מוּפְרָדִים בִּפְסִיק)', cfg_products_title: 'מוּצָרִים / בָּלוֹנִים (מוּפְרָדִים בִּפְסִיק)', btn_save: 'שְׁמוֹר', btn_save_masters: 'שְׁמוֹר נְתוּנִים',
-        sync_local: 'מְקוֹמִי', sync_loading: 'טוֹעֵן...', sync_saving: 'מְסַנְכְרֵן...', sync_ok: 'עָנָן OK', sync_err: 'שְׁגִיאַת עָנָן'
-      }
-    };
-
     const defaultState = {
       orders: [],
+      clients: {},
       stock: { 'Balón 12kg': 50, 'Balón 48kg': 20, 'Balón 5kg': 30, 'Balón Camping': 15, 'Balón Industrial': 10 },
       kardex: [],
       ishuvim: ['Shvut Rajel', 'Givat Asaf', 'Jerusalem', 'Beit Shemesh', 'Modiin'],
@@ -284,9 +265,9 @@
     };
 
     let state = JSON.parse(localStorage.getItem('gasflow_sd')) || defaultState;
+    state.clients = state.clients || {};
     let curLang = localStorage.getItem('gasflow_lang') || 'es';
 
-    function t(key) { return (I18N[curLang] && I18N[curLang][key]) || I18N.es[key] || key; }
     function hasCloudApi() { return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(API_URL); }
     function setSyncBadge(key) {
       cloudStatusKey = key;
@@ -297,28 +278,15 @@
     function save() {
       localStorage.setItem('gasflow_sd', JSON.stringify(state));
       renderAll();
-      if (!hasCloudApi()) {
-        setSyncBadge('sync_local');
-        return;
-      }
+      if (!hasCloudApi()) { setSyncBadge('sync_local'); return; }
       setSyncBadge('sync_saving');
-      fetch(API_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        body: JSON.stringify(state)
-      })
+      fetch(API_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(state) })
         .then(() => setSyncBadge('sync_ok'))
-        .catch(err => {
-          console.log('Error sync cloud:', err);
-          setSyncBadge('sync_err');
-        });
+        .catch(err => { console.log('Error sync cloud:', err); setSyncBadge('sync_err'); });
     }
 
     async function loadCloud() {
-      if (!hasCloudApi()) {
-        setSyncBadge('sync_local');
-        return;
-      }
+      if (!hasCloudApi()) { setSyncBadge('sync_local'); return; }
       setSyncBadge('sync_loading');
       try {
         const res = await fetch(API_URL, { cache: 'no-store' });
@@ -327,6 +295,7 @@
           state = {
             ...defaultState,
             ...data,
+            clients: (data.clients && typeof data.clients === 'object') ? data.clients : (state.clients || {}),
             stock: { ...defaultState.stock, ...(data.stock || {}) },
             kardex: Array.isArray(data.kardex) ? data.kardex : [],
             ishuvim: Array.isArray(data.ishuvim) && data.ishuvim.length ? data.ishuvim : defaultState.ishuvim,
@@ -344,6 +313,151 @@
       }
     }
 
+    // MÓDULO 2: CLIENTES (CLAVE = CELULAR)
+    function normalizePhone(raw) { return String(raw || '').replace(/\D/g, ''); }
+
+    function findClientByPhone(rawPhone) {
+      const digits = normalizePhone(rawPhone);
+      if (digits.length < 7) return null;
+      const clients = state.clients || {};
+      if (clients[digits]) return { key: digits, ...clients[digits] };
+      const tail9 = digits.slice(-9);
+      for (const [k, v] of Object.entries(clients)) {
+        if (normalizePhone(k).slice(-9) === tail9) return { key: k, ...v };
+      }
+      return null;
+    }
+
+    function upsertClient({ name, phone, ishuv, address }) {
+      const key = normalizePhone(phone);
+      if (!key) return;
+      state.clients[key] = {
+        name: String(name || '').trim(),
+        phone: key,
+        ishuv: String(ishuv || '').trim(),
+        address: String(address || '').trim(),
+        updatedAt: new Date().toISOString().slice(0, 10)
+      };
+    }
+
+    function handlePhoneLookup() {
+      const hint = document.getElementById('clientLookupHint');
+      const match = findClientByPhone(oPhone.value);
+      if (!match) { if (hint) hint.textContent = ''; return; }
+      if (match.name) oClient.value = match.name;
+      if (match.address) oAddress.value = match.address;
+      if (match.ishuv && state.ishuvim.includes(match.ishuv)) oIshuv.value = match.ishuv;
+      if (hint) hint.textContent = t('client_found');
+    }
+
+    function saveClientManual(e) {
+      e.preventDefault();
+      upsertClient({ phone: cPhone.value, name: cName.value, ishuv: cIshuv.value, address: cAddress.value });
+      e.target.reset();
+      save();
+    }
+
+    function deleteClient(key) {
+      if (!confirm(t('confirm_delete_client'))) return;
+      delete state.clients[key];
+      save();
+    }
+
+    function useClientInOrder(key) {
+      const c = state.clients[key];
+      if (!c) return;
+      showTab('orders_new');
+      oPhone.value = c.phone;
+      oClient.value = c.name;
+      oAddress.value = c.address;
+      if (c.ishuv && state.ishuvim.includes(c.ishuv)) oIshuv.value = c.ishuv;
+      handlePhoneLookup();
+    }
+
+    function syncClientsFromOrders() {
+      state.orders.forEach(o => upsertClient({ name: o.client, phone: o.phone, ishuv: o.ishuv, address: o.address }));
+      save();
+    }
+
+    function renderClients() {
+      const q = normalizePhone(clientSearch.value) || String(clientSearch.value || '').toLowerCase().trim();
+      const rows = Object.entries(state.clients || {})
+        .filter(([k, c]) => !q || k.includes(q) || (c.name || '').toLowerCase().includes(q) || (c.ishuv || '').toLowerCase().includes(q))
+        .sort((a, b) => (a[1].name || '').localeCompare(b[1].name || ''));
+
+      clientsTable.innerHTML = rows.map(([k, c]) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2 font-mono text-xs">${c.phone || k}</td>
+          <td class="px-4 py-2 font-semibold">${c.name || ''}</td>
+          <td class="px-4 py-2">${c.ishuv || ''}</td>
+          <td class="px-4 py-2">${c.address || ''}</td>
+          <td class="px-4 py-2 text-end space-x-1">
+            <button onclick="useClientInOrder('${k}')" class="bg-primary text-white px-2.5 py-1 rounded text-xs">${t('btn_use')}</button>
+            <button onclick="deleteClient('${k}')" class="bg-rose-600 text-white px-2.5 py-1 rounded text-xs">${t('btn_delete')}</button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">${t('empty_clients')}</td></tr>`;
+    }
+
+    // MÓDULO 3: CONFIGURACIÓN E IDIOMAS
+    const I18N = {
+      es: {
+        dir: 'ltr', nav_dash: 'Panel', nav_new: 'Nuevo Pedido', nav_dispatch: 'Despachos', nav_clients: 'Clientes', nav_inv: 'Inventario', nav_excel: 'Excel', nav_cfg: 'Configuración',
+        kpi_title: 'Resumen Operativo', kpi_total: 'Total Pedidos', kpi_pending: 'Pendientes', kpi_delivered: 'Entregados', kpi_unpaid: 'Por Cobrar',
+        cons_title: 'Consolidado por Ishuv', cons_hint: 'Haz clic en una fila para ver sus pedidos', cons_cylinders: 'Total Balones', cons_breakdown: 'Detalle por Balón',
+        new_order_title: 'Registrar Nuevo Pedido', lbl_client: 'Cliente', lbl_phone: 'Celular', lbl_ishuv: 'Ishuv', lbl_date: 'Fecha', lbl_address: 'Dirección', lbl_product: 'Balón de Gas', lbl_qty: 'Cantidad', btn_save_order: 'Guardar Pedido',
+        client_found: 'Cliente guardado — datos autocompletados', clients_title: 'Libreta de Clientes (por celular)', btn_sync_clients: 'Importar desde pedidos', btn_save_client: 'Guardar Cliente', lbl_actions: 'Acciones', btn_use: 'Pedir', confirm_delete_client: '¿Eliminar este cliente de la libreta?', empty_clients: 'Sin clientes guardados.',
+        lbl_filter_ishuv: 'Filtrar Ishuv', lbl_status: 'Estado', st_pending: 'Pendientes', st_all: 'Todos', st_delivered: 'Entregados', st_unpaid: 'Por Cobrar', btn_clear_filters: 'Limpiar',
+        badge_delivered: 'Entregado', badge_pending: 'Pendiente', badge_paid_full: 'Entregado y Pagado',
+        btn_mark_delivered: 'Marcar Entregado', btn_paid: '✓ Pagado', btn_unpaid: 'Por Cobrar', btn_pay_req: 'Cobrar Bit/PayBox', btn_delete: 'Borrar',
+        confirm_delete: '¿Seguro que deseas borrar este pedido? Si ya estaba entregado, las unidades volverán al inventario.',
+        empty_orders: 'Sin pedidos para este filtro.', group_orders: 'pedidos', group_cylinders: 'balones',
+        inv_entry_title: 'Entrada de Inventario', btn_add_stock: '+ Entrada', inv_stock_title: 'Stock Actual', inv_kardex_title: 'Movimientos (Kardex)',
+        mov_in: 'Entrada', mov_out: 'Salida Entrega', mov_rev: 'Reverso Borrado', empty_mov: 'Sin movimientos.',
+        excel_title: 'Carga y Exportación Masiva Excel (.xlsx)', btn_export_excel: 'Descargar Pedidos / Plantilla', btn_import_excel: 'Subir Excel (.xlsx)',
+        excel_hint: 'Columnas: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'Pedidos importados: ',
+        cfg_wa_title: 'Plantilla WhatsApp Cobro (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (separados por coma)', cfg_products_title: 'Productos / Balones (separados por coma)', btn_save: 'Guardar', btn_save_masters: 'Guardar Maestros',
+        sync_local: 'Local', sync_loading: 'Cargando...', sync_saving: 'Sincronizando...', sync_ok: 'Nube OK', sync_err: 'Error Nube'
+      },
+      en: {
+        dir: 'ltr', nav_dash: 'Dashboard', nav_new: 'New Order', nav_dispatch: 'Dispatch', nav_clients: 'Clients', nav_inv: 'Inventory', nav_excel: 'Excel', nav_cfg: 'Settings',
+        kpi_title: 'Operations Summary', kpi_total: 'Total Orders', kpi_pending: 'Pending', kpi_delivered: 'Delivered', kpi_unpaid: 'Unpaid',
+        cons_title: 'Summary by Ishuv', cons_hint: 'Click any row to view its orders', cons_cylinders: 'Total Cylinders', cons_breakdown: 'Breakdown by Type',
+        new_order_title: 'Create New Order', lbl_client: 'Customer', lbl_phone: 'Mobile', lbl_ishuv: 'Ishuv', lbl_date: 'Date', lbl_address: 'Address', lbl_product: 'Gas Cylinder', lbl_qty: 'Qty', btn_save_order: 'Save Order',
+        client_found: 'Saved client found — details autofilled', clients_title: 'Client Directory (by mobile)', btn_sync_clients: 'Sync from orders', btn_save_client: 'Save Client', lbl_actions: 'Actions', btn_use: 'Order', confirm_delete_client: 'Delete this client from directory?', empty_clients: 'No saved clients.',
+        lbl_filter_ishuv: 'Filter Ishuv', lbl_status: 'Status', st_pending: 'Pending', st_all: 'All', st_delivered: 'Delivered', st_unpaid: 'Unpaid', btn_clear_filters: 'Clear',
+        badge_delivered: 'Delivered', badge_pending: 'Pending', badge_paid_full: 'Delivered & Paid',
+        btn_mark_delivered: 'Mark Delivered', btn_paid: '✓ Paid', btn_unpaid: 'Unpaid', btn_pay_req: 'Request Bit/PayBox', btn_delete: 'Delete',
+        confirm_delete: 'Delete this order? If it was already delivered, stock will be returned to inventory.',
+        empty_orders: 'No orders match this filter.', group_orders: 'orders', group_cylinders: 'cylinders',
+        inv_entry_title: 'Inventory Receipt', btn_add_stock: '+ Add Stock', inv_stock_title: 'Current Stock', inv_kardex_title: 'Stock Movements',
+        mov_in: 'Receipt', mov_out: 'Delivery Out', mov_rev: 'Delete Reversal', empty_mov: 'No movements.',
+        excel_title: 'Bulk Excel Import / Export (.xlsx)', btn_export_excel: 'Download Orders / Template', btn_import_excel: 'Upload Excel (.xlsx)',
+        excel_hint: 'Columns: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'Orders imported: ',
+        cfg_wa_title: 'WhatsApp Payment Template (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (comma separated)', cfg_products_title: 'Products / Cylinders (comma separated)', btn_save: 'Save', btn_save_masters: 'Save Master Data',
+        sync_local: 'Local', sync_loading: 'Loading...', sync_saving: 'Syncing...', sync_ok: 'Cloud OK', sync_err: 'Cloud Error'
+      },
+      he: {
+        dir: 'rtl', nav_dash: 'לוּחַ בַּקָּרָה', nav_new: 'הַזְמָנָה חֲדָשָׁה', nav_dispatch: 'מִשְׁלוֹחִים', nav_clients: 'לָקוֹחוֹת', nav_inv: 'מְלַאי', nav_excel: 'אַקְסֶל', nav_cfg: 'הַגְדָּרוֹת',
+        kpi_title: 'סִכּוּם תִּפְעוּלִי', kpi_total: 'סַךְ הַזְמָנוֹת', kpi_pending: 'מַמְתִּינִים', kpi_delivered: 'נִמְסְרוּ', kpi_unpaid: 'לְתַשְׁלוּם',
+        cons_title: 'רִכּוּז לְפִי יִשּׁוּב', cons_hint: 'לְחַץ עַל שׁוּרָה כְּדֵי לִצְפּוֹת בַּהַזְמָנוֹת', cons_cylinders: 'סַךְ בָּלוֹנִים', cons_breakdown: 'פֵּרוּט לְפִי סוּג',
+        new_order_title: 'פְּתִיחַת הַזְמָנָה חֲדָשָׁה', lbl_client: 'לָקוֹחַ', lbl_phone: 'נַיָּד', lbl_ishuv: 'יִשּׁוּב', lbl_date: 'תַּאֲרִיךְ', lbl_address: 'כְּתוֹבֶת', lbl_product: 'בָּלוֹן גַּז', lbl_qty: 'כַּמּוּת', btn_save_order: 'שְׁמוֹר הַזְמָנָה',
+        client_found: 'נִמְצָא לָקוֹחַ שָׁמוּר — הַפְּרָטִים הוּשְׁלְמוּ', clients_title: 'סֵפֶר לָקוֹחוֹת (לְפִי נַיָּד)', btn_sync_clients: 'יִבּוּא מֵהַזְמָנוֹת', btn_save_client: 'שְׁמוֹר לָקוֹחַ', lbl_actions: 'פְּעֻלּוֹת', btn_use: 'הַזְמֵן', confirm_delete_client: 'לִמְחוֹק אֶת הַלָּקוֹחַ?', empty_clients: 'אֵין לָקוֹחוֹת שְׁמוּרִים.',
+        lbl_filter_ishuv: 'סִנּוּן יִשּׁוּב', lbl_status: 'סְטָטוּס', st_pending: 'מַמְתִּינִים', st_all: 'הַכֹּל', st_delivered: 'נִמְסְרוּ', st_unpaid: 'לְתַשְׁלוּם', btn_clear_filters: 'נַקֵּה',
+        badge_delivered: 'נִמְסַר', badge_pending: 'מַמְתִּין', badge_paid_full: 'נִמְסַר וְשֻׁלַּם',
+        btn_mark_delivered: 'סַמֵּן כְּנִמְסַר', btn_paid: '✓ שֻׁלַּם', btn_unpaid: 'לְתַשְׁלוּם', btn_pay_req: 'שְׁלַח דְּרִישַׁת Bit/PayBox', btn_delete: 'מְחַק',
+        confirm_delete: 'לִמְחוֹק אֶת הַהַזְמָנָה? אִם כְּבָר נִמְסְרָה, הַכַּמּוּת תֻּחְזַר לַמְּלַאי.',
+        empty_orders: 'אֵין הַזְמָנוֹת לַסִּנּוּן הַזֶּה.', group_orders: 'הַזְמָנוֹת', group_cylinders: 'בָּלוֹנִים',
+        inv_entry_title: 'קְלִיטַת מְלַאי', btn_add_stock: '+ הוֹסָפָה', inv_stock_title: 'מְלַאי נוֹכְחִי', inv_kardex_title: 'תְּנוּעוֹת מְלַאי',
+        mov_in: 'כְּנִיסָה', mov_out: 'יְצִיאַת מִשְׁלוֹחַ', mov_rev: 'בִּטּוּל מְחִיקָה', empty_mov: 'אֵין תְּנוּעוֹת.',
+        excel_title: 'יִבּוּא וְיִצּוּא אַקְסֶל (.xlsx)', btn_export_excel: 'הוֹרָדַת הַזְמָנוֹת / תַּבְנִית', btn_import_excel: 'הַעֲלָאַת אַקְסֶל (.xlsx)',
+        excel_hint: 'עַמּוּדוֹת: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'הַזְמָנוֹת שֶׁיֻּבְּאוּ: ',
+        cfg_wa_title: 'תַּבְנִית WhatsApp לְתַשְׁלוּם (Bit / PayBox)', cfg_ishuvim_title: 'יִשּׁוּבִים (מוּפְרָדִים בִּפְסִיק)', cfg_products_title: 'מוּצָרִים / בָּלוֹנִים (מוּפְרָדִים בִּפְסִיק)', btn_save: 'שְׁמוֹר', btn_save_masters: 'שְׁמוֹר נְתוּנִים',
+        sync_local: 'מְקוֹמִי', sync_loading: 'טוֹעֵן...', sync_saving: 'מְסַנְכְרֵן...', sync_ok: 'עָנָן OK', sync_err: 'שְׁגִיאַת עָנָן'
+      }
+    };
+
+    function t(key) { return (I18N[curLang] && I18N[curLang][key]) || I18N.es[key] || key; }
     function setTheme(c) { document.documentElement.style.setProperty('--primary', c); }
 
     function changeLang(lang) {
@@ -363,33 +477,37 @@
       document.getElementById('tab-' + id).classList.remove('hidden');
     }
 
-    function goToOrders(status, ishuv = '') {
-      fStatus.value = status;
-      fIshuv.value = ishuv;
-      fDate.value = '';
-      showTab('dispatch');
-      renderOrders();
+    function saveConfig() {
+      state.waTemplate = cfgWaTemplate.value;
+      state.ishuvim = cfgIshuvim.value.split(',').map(s => s.trim()).filter(Boolean);
+      state.products = cfgProducts.value.split(',').map(s => s.trim()).filter(Boolean);
+      save();
     }
 
-    function clearFilters() {
-      fIshuv.value = '';
-      fDate.value = '';
-      fStatus.value = 'all';
-      renderOrders();
+    // MÓDULO 4: PEDIDOS, DESPACHOS E INVENTARIO
+    function goToOrders(status, ishuv = '') {
+      fStatus.value = status; fIshuv.value = ishuv; fDate.value = '';
+      showTab('dispatch'); renderOrders();
     }
+
+    function clearFilters() { fIshuv.value = ''; fDate.value = ''; fStatus.value = 'all'; renderOrders(); }
 
     document.getElementById('oDate').valueAsDate = new Date();
     document.getElementById('orderForm').addEventListener('submit', e => {
       e.preventDefault();
       const targetIshuv = oIshuv.value;
-      state.orders.unshift({
+      const phoneClean = normalizePhone(oPhone.value);
+      const order = {
         id: 'ORD-' + Date.now().toString().slice(-5),
-        client: oClient.value, phone: oPhone.value.replace(/\D/g, ''),
-        ishuv: targetIshuv, address: oAddress.value,
+        client: oClient.value.trim(), phone: phoneClean,
+        ishuv: targetIshuv, address: oAddress.value.trim(),
         product: oProduct.value, qty: parseInt(oQty.value, 10),
         date: oDate.value, delivered: false, paid: false
-      });
+      };
+      state.orders.unshift(order);
+      upsertClient(order);
       e.target.reset();
+      document.getElementById('clientLookupHint').textContent = '';
       document.getElementById('oDate').valueAsDate = new Date();
       save();
       goToOrders('pending', targetIshuv);
@@ -404,15 +522,11 @@
       save();
     }
 
-    function togglePaid(id) {
-      const o = state.orders.find(x => x.id === id);
-      if (o) { o.paid = !o.paid; save(); }
-    }
+    function togglePaid(id) { const o = state.orders.find(x => x.id === id); if (o) { o.paid = !o.paid; save(); } }
 
     function deleteOrder(id) {
       const o = state.orders.find(x => x.id === id);
-      if (!o) return;
-      if (!confirm(t('confirm_delete'))) return;
+      if (!o || !confirm(t('confirm_delete'))) return;
       if (o.delivered) {
         state.stock[o.product] = (state.stock[o.product] || 0) + o.qty;
         state.kardex.unshift({ date: new Date().toLocaleString(), typeKey: 'mov_rev', ref: o.id, prod: o.product, qty: o.qty });
@@ -435,13 +549,6 @@
       save();
     }
 
-    function saveConfig() {
-      state.waTemplate = cfgWaTemplate.value;
-      state.ishuvim = cfgIshuvim.value.split(',').map(s => s.trim()).filter(Boolean);
-      state.products = cfgProducts.value.split(',').map(s => s.trim()).filter(Boolean);
-      save();
-    }
-
     function exportOrdersExcel() {
       const rows = state.orders.length ? state.orders.map(o => ({ Cliente: o.client, Telefono: o.phone, Ishuv: o.ishuv, Direccion: o.address, Producto: o.product, Cantidad: o.qty, Fecha: o.date, Entregado: o.delivered, Pagado: o.paid })) : [{ Cliente: 'Ejemplo', Telefono: '972500000000', Ishuv: state.ishuvim[0], Direccion: 'Calle 1', Producto: state.products[0], Cantidad: 1, Fecha: new Date().toISOString().slice(0,10) }];
       const ws = XLSX.utils.json_to_sheet(rows);
@@ -457,13 +564,15 @@
         const wb = XLSX.read(e.target.result, { type: 'binary' });
         const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
         rows.forEach(r => {
-          state.orders.unshift({
+          const order = {
             id: 'ORD-' + Math.random().toString().slice(2, 7),
-            client: r.Cliente || 'Sin nombre', phone: String(r.Telefono || '').replace(/\D/g, ''),
+            client: r.Cliente || 'Sin nombre', phone: normalizePhone(r.Telefono),
             ishuv: r.Ishuv || state.ishuvim[0], address: r.Direccion || '',
             product: r.Producto || state.products[0], qty: parseInt(r.Cantidad || 1, 10),
             date: r.Fecha || new Date().toISOString().slice(0,10), delivered: false, paid: false
-          });
+          };
+          state.orders.unshift(order);
+          upsertClient(order);
         });
         save();
         alert(t('imported_msg') + rows.length);
@@ -476,93 +585,45 @@
       state.orders.forEach(o => {
         if (!map[o.ishuv]) map[o.ishuv] = { total: 0, pending: 0, unpaid: 0, cylinders: 0, byProd: {} };
         const g = map[o.ishuv];
-        g.total++;
-        if (!o.delivered) g.pending++;
-        if (!o.paid) g.unpaid++;
-        g.cylinders += o.qty;
-        g.byProd[o.product] = (g.byProd[o.product] || 0) + o.qty;
+        g.total++; if (!o.delivered) g.pending++; if (!o.paid) g.unpaid++;
+        g.cylinders += o.qty; g.byProd[o.product] = (g.byProd[o.product] || 0) + o.qty;
       });
-      const keys = Object.keys(map).sort();
-      consolidatedTable.innerHTML = keys.map(ish => {
+      consolidatedTable.innerHTML = Object.keys(map).sort().map(ish => {
         const g = map[ish];
         const breakdown = Object.entries(g.byProd).map(([p, q]) => `<span class="inline-block bg-slate-100 px-2 py-0.5 rounded text-xs me-1 mb-1">${p}: <b>${q}</b></span>`).join('');
-        return `
-          <tr onclick="goToOrders('all', '${ish.replace(/'/g, "\\'")}')" class="hover:bg-blue-50 cursor-pointer transition">
-            <td class="px-4 py-3 font-bold">${ish}</td>
-            <td class="px-4 py-3 text-center font-semibold">${g.total}</td>
-            <td class="px-4 py-3 text-center font-semibold text-amber-600">${g.pending}</td>
-            <td class="px-4 py-3 text-center font-semibold text-rose-600">${g.unpaid}</td>
-            <td class="px-4 py-3 text-center font-bold text-primary">${g.cylinders}</td>
-            <td class="px-4 py-3">${breakdown}</td>
-          </tr>`;
+        return `<tr onclick="goToOrders('all', '${ish.replace(/'/g, "\\'")}')" class="hover:bg-blue-50 cursor-pointer transition">
+          <td class="px-4 py-3 font-bold">${ish}</td><td class="px-4 py-3 text-center font-semibold">${g.total}</td>
+          <td class="px-4 py-3 text-center font-semibold text-amber-600">${g.pending}</td><td class="px-4 py-3 text-center font-semibold text-rose-600">${g.unpaid}</td>
+          <td class="px-4 py-3 text-center font-bold text-primary">${g.cylinders}</td><td class="px-4 py-3">${breakdown}</td></tr>`;
       }).join('') || `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400 text-sm">${t('empty_orders')}</td></tr>`;
     }
 
     function renderOrders() {
       const fi = fIshuv.value, fd = fDate.value, fs = fStatus.value;
-      const list = state.orders.filter(o => {
-        if (fi && o.ishuv !== fi) return false;
-        if (fd && o.date !== fd) return false;
-        if (fs === 'pending' && o.delivered) return false;
-        if (fs === 'delivered' && !o.delivered) return false;
-        if (fs === 'unpaid' && o.paid) return false;
-        return true;
-      });
-
-      if (!list.length) {
-        ordersList.innerHTML = `<div class="text-sm text-slate-500 bg-white p-4 rounded-xl shadow">${t('empty_orders')}</div>`;
-        return;
-      }
-
+      const list = state.orders.filter(o => (!fi || o.ishuv === fi) && (!fd || o.date === fd) && (fs !== 'pending' || !o.delivered) && (fs !== 'delivered' || o.delivered) && (fs !== 'unpaid' || !o.paid));
+      if (!list.length) { ordersList.innerHTML = `<div class="text-sm text-slate-500 bg-white p-4 rounded-xl shadow">${t('empty_orders')}</div>`; return; }
       const groups = {};
-      list.forEach(o => {
-        if (!groups[o.ishuv]) groups[o.ishuv] = [];
-        groups[o.ishuv].push(o);
-      });
-
+      list.forEach(o => { (groups[o.ishuv] = groups[o.ishuv] || []).push(o); });
       ordersList.innerHTML = Object.keys(groups).sort().map(ishuv => {
-        const items = groups[ishuv];
-        const cylSum = items.reduce((acc, x) => acc + x.qty, 0);
+        const items = groups[ishuv], cylSum = items.reduce((a, x) => a + x.qty, 0);
         const cards = items.map(o => {
-          let cardBg = 'bg-white border-amber-400';
-          let badgeCls = 'bg-amber-100 text-amber-800';
-          let badgeTxt = t('badge_pending');
-          if (o.delivered && o.paid) {
-            cardBg = 'bg-emerald-200 border-emerald-700';
-            badgeCls = 'bg-emerald-800 text-white';
-            badgeTxt = t('badge_paid_full');
-          } else if (o.delivered) {
-            cardBg = 'bg-emerald-50 border-emerald-500';
-            badgeCls = 'bg-emerald-100 text-emerald-800';
-            badgeTxt = t('badge_delivered');
-          }
-          return `
-            <div class="${cardBg} p-4 rounded-xl shadow border-s-4 space-y-2">
-              <div class="flex justify-between items-center font-bold text-sm gap-2">
-                <span>${o.id} - ${o.client}</span>
-                <span class="text-xs px-2 py-0.5 rounded whitespace-nowrap ${badgeCls}">${badgeTxt}</span>
-              </div>
-              <div class="text-xs text-slate-700">${o.ishuv} • ${o.address} • ${o.date}</div>
-              <div class="text-sm font-semibold">${o.product} × ${o.qty}</div>
-              <div class="flex flex-wrap gap-2 pt-2 text-xs">
-                <a href="https://wa.me/${o.phone}" target="_blank" class="bg-green-600 text-white px-2.5 py-1 rounded">WhatsApp</a>
-                <a href="https://waze.com/ul?q=${encodeURIComponent(o.address + ' ' + o.ishuv)}" target="_blank" class="bg-sky-500 text-white px-2.5 py-1 rounded">Waze</a>
-                ${!o.delivered ? `<button onclick="toggleDelivered('${o.id}')" class="bg-primary text-white px-2.5 py-1 rounded">${t('btn_mark_delivered')}</button>` : ''}
-                <button onclick="togglePaid('${o.id}')" class="${o.paid ? 'bg-emerald-700' : 'bg-rose-500'} text-white px-2.5 py-1 rounded">${o.paid ? t('btn_paid') : t('btn_unpaid')}</button>
-                ${o.delivered ? `<button onclick="sendPayWa('${o.id}')" class="bg-purple-600 text-white px-2.5 py-1 rounded">${t('btn_pay_req')}</button>` : ''}
-                <button onclick="deleteOrder('${o.id}')" class="bg-slate-700 text-white px-2.5 py-1 rounded hover:bg-red-700">${t('btn_delete')}</button>
-              </div>
-            </div>`;
+          let cardBg = 'bg-white border-amber-400', badgeCls = 'bg-amber-100 text-amber-800', badgeTxt = t('badge_pending');
+          if (o.delivered && o.paid) { cardBg = 'bg-emerald-200 border-emerald-700'; badgeCls = 'bg-emerald-800 text-white'; badgeTxt = t('badge_paid_full'); }
+          else if (o.delivered) { cardBg = 'bg-emerald-50 border-emerald-500'; badgeCls = 'bg-emerald-100 text-emerald-800'; badgeTxt = t('badge_delivered'); }
+          return `<div class="${cardBg} p-4 rounded-xl shadow border-s-4 space-y-2">
+            <div class="flex justify-between items-center font-bold text-sm gap-2"><span>${o.id} - ${o.client}</span><span class="text-xs px-2 py-0.5 rounded whitespace-nowrap ${badgeCls}">${badgeTxt}</span></div>
+            <div class="text-xs text-slate-700">${o.ishuv} • ${o.address} • ${o.date}</div>
+            <div class="text-sm font-semibold">${o.product} × ${o.qty}</div>
+            <div class="flex flex-wrap gap-2 pt-2 text-xs">
+              <a href="https://wa.me/${o.phone}" target="_blank" class="bg-green-600 text-white px-2.5 py-1 rounded">WhatsApp</a>
+              <a href="https://waze.com/ul?q=${encodeURIComponent(o.address + ' ' + o.ishuv)}" target="_blank" class="bg-sky-500 text-white px-2.5 py-1 rounded">Waze</a>
+              ${!o.delivered ? `<button onclick="toggleDelivered('${o.id}')" class="bg-primary text-white px-2.5 py-1 rounded">${t('btn_mark_delivered')}</button>` : ''}
+              <button onclick="togglePaid('${o.id}')" class="${o.paid ? 'bg-emerald-700' : 'bg-rose-500'} text-white px-2.5 py-1 rounded">${o.paid ? t('btn_paid') : t('btn_unpaid')}</button>
+              ${o.delivered ? `<button onclick="sendPayWa('${o.id}')" class="bg-purple-600 text-white px-2.5 py-1 rounded">${t('btn_pay_req')}</button>` : ''}
+              <button onclick="deleteOrder('${o.id}')" class="bg-slate-700 text-white px-2.5 py-1 rounded hover:bg-red-700">${t('btn_delete')}</button>
+            </div></div>`;
         }).join('');
-
-        return `
-          <div class="space-y-3">
-            <div class="flex items-center justify-between bg-slate-200 px-4 py-2 rounded-lg">
-              <h3 class="font-bold text-sm">${ishuv}</h3>
-              <span class="text-xs font-semibold text-slate-700">${items.length} ${t('group_orders')} • ${cylSum} ${t('group_cylinders')}</span>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${cards}</div>
-          </div>`;
+        return `<div class="space-y-3"><div class="flex items-center justify-between bg-slate-200 px-4 py-2 rounded-lg"><h3 class="font-bold text-sm">${ishuv}</h3><span class="text-xs font-semibold text-slate-700">${items.length} ${t('group_orders')} • ${cylSum} ${t('group_cylinders')}</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${cards}</div></div>`;
       }).join('');
     }
 
@@ -572,23 +633,22 @@
       kpiDelivered.textContent = state.orders.filter(o => o.delivered).length;
       kpiUnpaid.textContent = state.orders.filter(o => !o.paid).length;
 
-      const prevFI = fIshuv.value;
-      oIshuv.innerHTML = state.ishuvim.map(i => `<option value="${i}">${i}</option>`).join('');
-      fIshuv.innerHTML = `<option value="">${t('st_all')}</option>` + oIshuv.innerHTML;
+      const prevFI = fIshuv.value, prevCI = cIshuv.value;
+      const ishOpts = state.ishuvim.map(i => `<option value="${i}">${i}</option>`).join('');
+      oIshuv.innerHTML = ishOpts;
+      cIshuv.innerHTML = ishOpts;
+      if (prevCI && state.ishuvim.includes(prevCI)) cIshuv.value = prevCI;
+      fIshuv.innerHTML = `<option value="">${t('st_all')}</option>` + ishOpts;
       fIshuv.value = prevFI;
 
-      oProduct.innerHTML = state.products.map(p => `<option value="${p}">${p}</option>`).join('');
-      mProduct.innerHTML = oProduct.innerHTML;
+      const prodOpts = state.products.map(p => `<option value="${p}">${p}</option>`).join('');
+      oProduct.innerHTML = prodOpts; mProduct.innerHTML = prodOpts;
 
       stockTable.innerHTML = state.products.map(p => `<div class="flex justify-between border-b py-1"><span>${p}</span><span class="font-bold">${state.stock[p] || 0}</span></div>`).join('');
       kardexList.innerHTML = state.kardex.map(k => `<div class="border-b py-1">${k.date} | <b>${k.typeKey ? t(k.typeKey) : k.type}</b> (${k.ref}) | ${k.prod}: <b>${k.qty}</b></div>`).join('') || t('empty_mov');
 
-      cfgWaTemplate.value = state.waTemplate;
-      cfgIshuvim.value = state.ishuvim.join(', ');
-      cfgProducts.value = state.products.join(', ');
-      renderConsolidated();
-      renderOrders();
-      setSyncBadge(cloudStatusKey);
+      cfgWaTemplate.value = state.waTemplate; cfgIshuvim.value = state.ishuvim.join(', '); cfgProducts.value = state.products.join(', ');
+      renderConsolidated(); renderOrders(); renderClients(); setSyncBadge(cloudStatusKey);
     }
 
     changeLang(curLang);
