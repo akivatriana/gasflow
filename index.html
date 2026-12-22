@@ -87,11 +87,11 @@
 
   <!-- Header -->
   <header class="bg-primary text-white shadow-lg sticky top-0 z-30 border-b border-white/15">
-    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-center justify-between sm:justify-start gap-2.5 min-w-0 w-full sm:w-auto">
         <!-- Logo תנחום גז -->
-        <div class="bg-white rounded-2xl px-2.5 py-1 shadow-sm flex items-center gap-2 border border-white/60 shrink-0">
-          <svg viewBox="0 0 260 64" class="h-8 sm:h-10 w-auto shrink-0" aria-label="תנחום גז">
+        <div class="bg-white rounded-2xl px-3 py-1.5 shadow-sm flex items-center border border-white/60 min-w-0 max-w-[235px] sm:max-w-[270px] shrink-0">
+          <svg viewBox="0 0 260 64" direction="ltr" preserveAspectRatio="xMidYMid meet" class="h-8 sm:h-10 w-full block" aria-label="תנחום גז">
             <path d="M36 7 A25 25 0 1 0 54 48 A21 21 0 1 1 36 11 Z" fill="#0b1f3a" />
             <path d="M39 8 C42 18 52 24 52 36 C52 46 44 53 35 53 C26 53 20 46 20 38 C20 31 25 27 28 22 C27 28 31 30 33 27 C36 22 35 14 39 8 Z" fill="#1d63dc" />
             <text x="252" y="34" text-anchor="end" fill="#0b1f3a" font-size="25" font-weight="900" font-family="Arial, sans-serif">תנחום גז</text>
@@ -100,9 +100,10 @@
             <line x1="208" y1="49" x2="252" y2="49" stroke="#1d63dc" stroke-width="2" />
           </svg>
         </div>
-        <span id="syncStatus" class="text-[11px] sm:text-xs bg-black/20 backdrop-blur px-2.5 py-1 rounded-full font-medium whitespace-nowrap">Cargando...</span>
+        <span id="syncStatus" class="text-[11px] sm:text-xs bg-black/20 backdrop-blur px-2.5 py-1 rounded-full font-medium whitespace-nowrap shrink-0">Cargando...</span>
       </div>
-      <div class="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm shrink-0">
+
+      <div class="flex items-center justify-end gap-1.5 sm:gap-2 text-xs sm:text-sm shrink-0">
         <select id="langSelect" onchange="changeLang(this.value)" class="ios-press bg-white/15 text-white border border-white/25 rounded-xl px-2 py-1.5 outline-none font-medium">
           <option value="es" class="text-slate-900">Español</option>
           <option value="en" class="text-slate-900">English</option>
