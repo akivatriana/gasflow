@@ -286,7 +286,7 @@
     let curLang = localStorage.getItem('gasflow_lang') || 'es';
 
     function t(key) { return (I18N[curLang] && I18N[curLang][key]) || I18N.es[key] || key; }
-    function hasCloudApi() { return Boolean(API_URL) && !API_URL.includes('PEGA_AQUI'); }
+    function hasCloudApi() { return Boolean(API_URL) && !API_URL.includes('https://script.google.com/macros/s/AKfycbxDxi9AmeFdfiGGkJScISITaNePLO-1rqBK2BPFwZrVBzgQvNVr86O6W5G711OJlb6a/exec'); }
     function setSyncBadge(key) {
       const el = document.getElementById('syncStatus');
       if (el) el.textContent = t(key);
