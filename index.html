@@ -2,15 +2,45 @@
 <html lang="es" dir="ltr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>GasFlow - Gestión de Pedidos y Despachos</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
-    :root { --primary: #0a6ed1; }
+    :root { --primary: #0a6ed1; --primary-dark: #07539e; }
     .bg-primary { background-color: var(--primary); }
     .text-primary { color: var(--primary); }
     .border-primary { border-color: var(--primary); }
+
+    /* Tacto tipo iPhone: hundimiento suave al pulsar */
+    .ios-press {
+      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease, background-color 140ms ease, filter 140ms ease;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .ios-press:active {
+      transform: scale(0.95) translateY(1px);
+      filter: brightness(0.95);
+    }
+    .ios-card {
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ios-card:active {
+      transform: scale(0.975) translateY(1px);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    }
+    .tab-btn.is-active {
+      background-color: rgba(255, 255, 255, 0.24);
+      box-shadow: inset 0 -2px 0 #ffffff;
+    }
+    .theme-swatch.is-selected {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+      transform: scale(1.03);
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen">
@@ -22,24 +52,24 @@
         <span id="syncStatus" class="text-xs bg-white/20 px-2 py-0.5 rounded">Cargando...</span>
       </div>
       <div class="flex items-center gap-2 text-sm">
-        <select id="langSelect" onchange="changeLang(this.value)" class="bg-white/20 text-white border border-white/30 rounded px-2 py-1 outline-none">
+        <select id="langSelect" onchange="changeLang(this.value)" class="ios-press bg-white/20 text-white border border-white/30 rounded px-2 py-1 outline-none">
           <option value="es" class="text-slate-900">Español</option>
           <option value="en" class="text-slate-900">English</option>
           <option value="he" class="text-slate-900">עִבְרִית</option>
         </select>
-        <input type="color" id="themeColor" value="#0a6ed1" onchange="setTheme(this.value)" title="Theme" class="w-8 h-7 rounded cursor-pointer border-0 bg-transparent" />
+        <input type="color" id="themeColor" value="#0a6ed1" onchange="setTheme(this.value, 'custom')" title="Theme" class="ios-press w-8 h-7 rounded cursor-pointer border-0 bg-transparent" />
       </div>
     </div>
     <!-- Nav -->
     <nav class="bg-black/10 overflow-x-auto">
       <div class="max-w-7xl mx-auto px-4 flex gap-1 text-sm">
-        <button onclick="showTab('dashboard')" class="tab-btn px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap" data-i18n="nav_dash"></button>
-        <button onclick="showTab('orders_new')" class="tab-btn px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap" data-i18n="nav_new"></button>
-        <button onclick="showTab('dispatch')" class="tab-btn px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap" data-i18n="nav_dispatch"></button>
-        <button onclick="showTab('clients')" class="tab-btn px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap" data-i18n="nav_clients"></button>
-        <button onclick="showTab('inventory')" class="tab-btn px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap" data-i18n="nav_inv"></button>
-        <button onclick="showTab('excel')" class="tab-btn px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap" data-i18n="nav_excel"></button>
-        <button onclick="showTab('config')" class="tab-btn px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap" data-i18n="nav_cfg"></button>
+        <button data-tab="dashboard" onclick="showTab('dashboard')" class="tab-btn ios-press is-active px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap rounded-t-lg" data-i18n="nav_dash"></button>
+        <button data-tab="orders_new" onclick="showTab('orders_new')" class="tab-btn ios-press px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap rounded-t-lg" data-i18n="nav_new"></button>
+        <button data-tab="dispatch" onclick="showTab('dispatch')" class="tab-btn ios-press px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap rounded-t-lg" data-i18n="nav_dispatch"></button>
+        <button data-tab="clients" onclick="showTab('clients')" class="tab-btn ios-press px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap rounded-t-lg" data-i18n="nav_clients"></button>
+        <button data-tab="inventory" onclick="showTab('inventory')" class="tab-btn ios-press px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap rounded-t-lg" data-i18n="nav_inv"></button>
+        <button data-tab="excel" onclick="showTab('excel')" class="tab-btn ios-press px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap rounded-t-lg" data-i18n="nav_excel"></button>
+        <button data-tab="config" onclick="showTab('config')" class="tab-btn ios-press px-3 py-2 font-medium hover:bg-white/20 whitespace-nowrap rounded-t-lg" data-i18n="nav_cfg"></button>
       </div>
     </nav>
   </header>
@@ -49,19 +79,19 @@
     <section id="tab-dashboard" class="tab-panel space-y-5">
       <h2 class="text-xl font-bold" data-i18n="kpi_title"></h2>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <button onclick="goToOrders('all')" class="text-start bg-white p-4 rounded-xl shadow hover:shadow-md transition border-s-4 border-primary">
+        <button onclick="goToOrders('all')" class="ios-card text-start bg-white p-4 rounded-xl shadow hover:shadow-md border-s-4 border-primary">
           <div class="text-xs text-slate-500" data-i18n="kpi_total"></div>
           <div id="kpiTotal" class="text-3xl font-bold mt-1">0</div>
         </button>
-        <button onclick="goToOrders('pending')" class="text-start bg-white p-4 rounded-xl shadow hover:shadow-md transition border-s-4 border-amber-500">
+        <button onclick="goToOrders('pending')" class="ios-card text-start bg-white p-4 rounded-xl shadow hover:shadow-md border-s-4 border-amber-500">
           <div class="text-xs text-slate-500" data-i18n="kpi_pending"></div>
           <div id="kpiPending" class="text-3xl font-bold text-amber-600 mt-1">0</div>
         </button>
-        <button onclick="goToOrders('delivered')" class="text-start bg-white p-4 rounded-xl shadow hover:shadow-md transition border-s-4 border-emerald-500">
+        <button onclick="goToOrders('delivered')" class="ios-card text-start bg-white p-4 rounded-xl shadow hover:shadow-md border-s-4 border-emerald-500">
           <div class="text-xs text-slate-500" data-i18n="kpi_delivered"></div>
           <div id="kpiDelivered" class="text-3xl font-bold text-emerald-600 mt-1">0</div>
         </button>
-        <button onclick="goToOrders('unpaid')" class="text-start bg-white p-4 rounded-xl shadow hover:shadow-md transition border-s-4 border-rose-500">
+        <button onclick="goToOrders('unpaid')" class="ios-card text-start bg-white p-4 rounded-xl shadow hover:shadow-md border-s-4 border-rose-500">
           <div class="text-xs text-slate-500" data-i18n="kpi_unpaid"></div>
           <div id="kpiUnpaid" class="text-3xl font-bold text-rose-600 mt-1">0</div>
         </button>
@@ -129,7 +159,7 @@
               <input id="oQty" type="number" min="1" value="1" required class="w-full border rounded px-3 py-2 text-sm" />
             </div>
           </div>
-          <button type="submit" class="bg-primary text-white px-5 py-2 rounded-lg text-sm font-semibold hover:opacity-90" data-i18n="btn_save_order"></button>
+          <button type="submit" class="ios-press bg-primary text-white px-5 py-2 rounded-lg text-sm font-semibold" data-i18n="btn_save_order"></button>
         </form>
       </div>
     </section>
@@ -154,7 +184,7 @@
             <option value="unpaid" data-i18n="st_unpaid"></option>
           </select>
         </div>
-        <button onclick="clearFilters()" class="border px-3 py-1.5 rounded text-sm hover:bg-slate-50" data-i18n="btn_clear_filters"></button>
+        <button onclick="clearFilters()" class="ios-press border px-3 py-1.5 rounded text-sm hover:bg-slate-50" data-i18n="btn_clear_filters"></button>
       </div>
       <div id="ordersList" class="space-y-6"></div>
     </section>
@@ -166,15 +196,15 @@
           <h2 class="text-lg font-bold" data-i18n="clients_title"></h2>
           <div class="flex flex-wrap gap-2">
             <input id="clientSearch" oninput="renderClients()" placeholder="Buscar celular / nombre..." class="border rounded px-3 py-1.5 text-sm" />
-            <button onclick="syncClientsFromOrders()" class="bg-slate-700 text-white px-3 py-1.5 rounded text-sm" data-i18n="btn_sync_clients"></button>
+            <button onclick="syncClientsFromOrders()" class="ios-press bg-slate-700 text-white px-3 py-1.5 rounded text-sm" data-i18n="btn_sync_clients"></button>
           </div>
         </div>
         <form id="clientForm" onsubmit="saveClientManual(event)" class="grid grid-cols-1 md:grid-cols-5 gap-2 pt-2 border-t">
           <input id="cPhone" required placeholder="050..." class="border rounded px-3 py-2 text-sm" />
-          <input id="cName" required data-i18n-placeholder="lbl_client" placeholder="Nombre" class="border rounded px-3 py-2 text-sm" />
+          <input id="cName" required placeholder="Nombre" class="border rounded px-3 py-2 text-sm" />
           <select id="cIshuv" class="border rounded px-3 py-2 text-sm"></select>
-          <input id="cAddress" required data-i18n-placeholder="lbl_address" placeholder="Dirección" class="border rounded px-3 py-2 text-sm" />
-          <button type="submit" class="bg-primary text-white px-4 py-2 rounded text-sm font-semibold" data-i18n="btn_save_client"></button>
+          <input id="cAddress" required placeholder="Dirección" class="border rounded px-3 py-2 text-sm" />
+          <button type="submit" class="ios-press bg-primary text-white px-4 py-2 rounded text-sm font-semibold" data-i18n="btn_save_client"></button>
         </form>
       </div>
       <div class="bg-white rounded-xl shadow overflow-x-auto">
@@ -200,7 +230,7 @@
         <div class="flex gap-2 flex-wrap">
           <select id="mProduct" class="border rounded px-3 py-2 text-sm flex-1"></select>
           <input id="mQty" type="number" min="1" value="10" class="border rounded px-3 py-2 text-sm w-24" />
-          <button onclick="addStock()" class="bg-emerald-600 text-white px-4 py-2 rounded text-sm font-semibold" data-i18n="btn_add_stock"></button>
+          <button onclick="addStock()" class="ios-press bg-emerald-600 text-white px-4 py-2 rounded text-sm font-semibold" data-i18n="btn_add_stock"></button>
         </div>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -220,8 +250,8 @@
       <div class="bg-white p-6 rounded-xl shadow max-w-2xl space-y-4">
         <h2 class="text-lg font-bold" data-i18n="excel_title"></h2>
         <div class="flex flex-wrap gap-3">
-          <button onclick="exportOrdersExcel()" class="bg-emerald-600 text-white px-4 py-2 rounded text-sm font-semibold" data-i18n="btn_export_excel"></button>
-          <label class="bg-primary text-white px-4 py-2 rounded text-sm font-semibold cursor-pointer">
+          <button onclick="exportOrdersExcel()" class="ios-press bg-emerald-600 text-white px-4 py-2 rounded text-sm font-semibold" data-i18n="btn_export_excel"></button>
+          <label class="ios-press bg-primary text-white px-4 py-2 rounded text-sm font-semibold cursor-pointer">
             <span data-i18n="btn_import_excel"></span>
             <input type="file" accept=".xlsx,.csv" onchange="importOrdersExcel(event)" class="hidden" />
           </label>
@@ -232,18 +262,27 @@
 
     <!-- CONFIGURACIÓN -->
     <section id="tab-config" class="tab-panel hidden space-y-4">
+      <!-- 10 Temas de Colores -->
+      <div class="bg-white p-5 rounded-xl shadow space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-bold" data-i18n="cfg_themes_title"></h2>
+          <span id="activeThemeLabel" class="text-xs font-semibold text-primary"></span>
+        </div>
+        <div id="themePalette" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
+      </div>
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-white p-4 rounded-xl shadow space-y-2">
           <h3 class="font-bold text-sm" data-i18n="cfg_wa_title"></h3>
           <textarea id="cfgWaTemplate" rows="3" class="w-full border rounded p-2 text-sm"></textarea>
-          <button onclick="saveConfig()" class="bg-primary text-white px-4 py-1.5 rounded text-sm" data-i18n="btn_save"></button>
+          <button onclick="saveConfig()" class="ios-press bg-primary text-white px-4 py-1.5 rounded text-sm" data-i18n="btn_save"></button>
         </div>
         <div class="bg-white p-4 rounded-xl shadow space-y-2">
           <h3 class="font-bold text-sm" data-i18n="cfg_ishuvim_title"></h3>
           <textarea id="cfgIshuvim" rows="2" class="w-full border rounded p-2 text-sm"></textarea>
           <h3 class="font-bold text-sm mt-2" data-i18n="cfg_products_title"></h3>
           <textarea id="cfgProducts" rows="2" class="w-full border rounded p-2 text-sm"></textarea>
-          <button onclick="saveConfig()" class="bg-primary text-white px-4 py-1.5 rounded text-sm" data-i18n="btn_save_masters"></button>
+          <button onclick="saveConfig()" class="ios-press bg-primary text-white px-4 py-1.5 rounded text-sm" data-i18n="btn_save_masters"></button>
         </div>
       </div>
     </section>
@@ -254,9 +293,24 @@
     const API_URL = 'https://script.google.com/macros/s/AKfycbxDxi9AmeFdfiGGkJScISITaNePLO-1rqBK2BPFwZrVBzgQvNVr86O6W5G711OJlb6a/exec';
     let cloudStatusKey = 'sync_loading';
 
+    const COLOR_THEMES = [
+      { id: 'ocean', color: '#0a6ed1', es: 'Azul iOS', en: 'iOS Blue', he: 'כחול iOS' },
+      { id: 'emerald', color: '#059669', es: 'Esmeralda Gas', en: 'Emerald Gas', he: 'ירוק אזמרגד' },
+      { id: 'indigo', color: '#4f46e5', es: 'Índigo Pro', en: 'Pro Indigo', he: 'אינדיגו' },
+      { id: 'crimson', color: '#dc2626', es: 'Rojo Carmesí', en: 'Crimson', he: 'אדום ארגמן' },
+      { id: 'amber', color: '#d97706', es: 'Ámbar Llama', en: 'Flame Amber', he: 'ענבר' },
+      { id: 'teal', color: '#0d9488', es: 'Turquesa', en: 'Teal', he: 'טורקיז' },
+      { id: 'violet', color: '#7c3aed', es: 'Violeta', en: 'Violet', he: 'סגול' },
+      { id: 'rose', color: '#e11d48', es: 'Coral Rosa', en: 'Rose Coral', he: 'ורוד אלמוג' },
+      { id: 'slate', color: '#334155', es: 'Grafito', en: 'Graphite', he: 'גרפיט' },
+      { id: 'midnight', color: '#0f172a', es: 'Medianoche', en: 'Midnight', he: 'חצות' }
+    ];
+
     const defaultState = {
       orders: [],
       clients: {},
+      theme: '#0a6ed1',
+      themeId: 'ocean',
       stock: { 'Balón 12kg': 50, 'Balón 48kg': 20, 'Balón 5kg': 30, 'Balón Camping': 15, 'Balón Industrial': 10 },
       kardex: [],
       ishuvim: ['Shvut Rajel', 'Givat Asaf', 'Jerusalem', 'Beit Shemesh', 'Modiin'],
@@ -266,6 +320,8 @@
 
     let state = JSON.parse(localStorage.getItem('gasflow_sd')) || defaultState;
     state.clients = state.clients || {};
+    state.theme = state.theme || localStorage.getItem('gasflow_theme') || '#0a6ed1';
+    state.themeId = state.themeId || 'ocean';
     let curLang = localStorage.getItem('gasflow_lang') || 'es';
 
     function hasCloudApi() { return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(API_URL); }
@@ -277,6 +333,7 @@
 
     function save() {
       localStorage.setItem('gasflow_sd', JSON.stringify(state));
+      localStorage.setItem('gasflow_theme', state.theme);
       renderAll();
       if (!hasCloudApi()) { setSyncBadge('sync_local'); return; }
       setSyncBadge('sync_saving');
@@ -296,12 +353,15 @@
             ...defaultState,
             ...data,
             clients: (data.clients && typeof data.clients === 'object') ? data.clients : (state.clients || {}),
+            theme: data.theme || state.theme || '#0a6ed1',
+            themeId: data.themeId || state.themeId || 'ocean',
             stock: { ...defaultState.stock, ...(data.stock || {}) },
             kardex: Array.isArray(data.kardex) ? data.kardex : [],
             ishuvim: Array.isArray(data.ishuvim) && data.ishuvim.length ? data.ishuvim : defaultState.ishuvim,
             products: Array.isArray(data.products) && data.products.length ? data.products : defaultState.products
           };
           localStorage.setItem('gasflow_sd', JSON.stringify(state));
+          applyTheme(state.theme, state.themeId);
           setSyncBadge('sync_ok');
           renderAll();
         } else {
@@ -367,9 +427,7 @@
       const c = state.clients[key];
       if (!c) return;
       showTab('orders_new');
-      oPhone.value = c.phone;
-      oClient.value = c.name;
-      oAddress.value = c.address;
+      oPhone.value = c.phone; oClient.value = c.name; oAddress.value = c.address;
       if (c.ishuv && state.ishuvim.includes(c.ishuv)) oIshuv.value = c.ishuv;
       handlePhoneLookup();
     }
@@ -392,14 +450,14 @@
           <td class="px-4 py-2">${c.ishuv || ''}</td>
           <td class="px-4 py-2">${c.address || ''}</td>
           <td class="px-4 py-2 text-end space-x-1">
-            <button onclick="useClientInOrder('${k}')" class="bg-primary text-white px-2.5 py-1 rounded text-xs">${t('btn_use')}</button>
-            <button onclick="deleteClient('${k}')" class="bg-rose-600 text-white px-2.5 py-1 rounded text-xs">${t('btn_delete')}</button>
+            <button onclick="useClientInOrder('${k}')" class="ios-press bg-primary text-white px-2.5 py-1 rounded text-xs">${t('btn_use')}</button>
+            <button onclick="deleteClient('${k}')" class="ios-press bg-rose-600 text-white px-2.5 py-1 rounded text-xs">${t('btn_delete')}</button>
           </td>
         </tr>
       `).join('') || `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">${t('empty_clients')}</td></tr>`;
     }
 
-    // MÓDULO 3: CONFIGURACIÓN E IDIOMAS
+    // MÓDULO 3: CONFIGURACIÓN, TEMAS E IDIOMAS
     const I18N = {
       es: {
         dir: 'ltr', nav_dash: 'Panel', nav_new: 'Nuevo Pedido', nav_dispatch: 'Despachos', nav_clients: 'Clientes', nav_inv: 'Inventario', nav_excel: 'Excel', nav_cfg: 'Configuración',
@@ -416,7 +474,7 @@
         mov_in: 'Entrada', mov_out: 'Salida Entrega', mov_rev: 'Reverso Borrado', empty_mov: 'Sin movimientos.',
         excel_title: 'Carga y Exportación Masiva Excel (.xlsx)', btn_export_excel: 'Descargar Pedidos / Plantilla', btn_import_excel: 'Subir Excel (.xlsx)',
         excel_hint: 'Columnas: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'Pedidos importados: ',
-        cfg_wa_title: 'Plantilla WhatsApp Cobro (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (separados por coma)', cfg_products_title: 'Productos / Balones (separados por coma)', btn_save: 'Guardar', btn_save_masters: 'Guardar Maestros',
+        cfg_themes_title: 'Temas de Color (10 estilos)', cfg_wa_title: 'Plantilla WhatsApp Cobro (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (separados por coma)', cfg_products_title: 'Productos / Balones (separados por coma)', btn_save: 'Guardar', btn_save_masters: 'Guardar Maestros',
         sync_local: 'Local', sync_loading: 'Cargando...', sync_saving: 'Sincronizando...', sync_ok: 'Nube OK', sync_err: 'Error Nube'
       },
       en: {
@@ -434,7 +492,7 @@
         mov_in: 'Receipt', mov_out: 'Delivery Out', mov_rev: 'Delete Reversal', empty_mov: 'No movements.',
         excel_title: 'Bulk Excel Import / Export (.xlsx)', btn_export_excel: 'Download Orders / Template', btn_import_excel: 'Upload Excel (.xlsx)',
         excel_hint: 'Columns: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'Orders imported: ',
-        cfg_wa_title: 'WhatsApp Payment Template (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (comma separated)', cfg_products_title: 'Products / Cylinders (comma separated)', btn_save: 'Save', btn_save_masters: 'Save Master Data',
+        cfg_themes_title: 'Color Themes (10 styles)', cfg_wa_title: 'WhatsApp Payment Template (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (comma separated)', cfg_products_title: 'Products / Cylinders (comma separated)', btn_save: 'Save', btn_save_masters: 'Save Master Data',
         sync_local: 'Local', sync_loading: 'Loading...', sync_saving: 'Syncing...', sync_ok: 'Cloud OK', sync_err: 'Cloud Error'
       },
       he: {
@@ -452,13 +510,43 @@
         mov_in: 'כְּנִיסָה', mov_out: 'יְצִיאַת מִשְׁלוֹחַ', mov_rev: 'בִּטּוּל מְחִיקָה', empty_mov: 'אֵין תְּנוּעוֹת.',
         excel_title: 'יִבּוּא וְיִצּוּא אַקְסֶל (.xlsx)', btn_export_excel: 'הוֹרָדַת הַזְמָנוֹת / תַּבְנִית', btn_import_excel: 'הַעֲלָאַת אַקְסֶל (.xlsx)',
         excel_hint: 'עַמּוּדוֹת: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'הַזְמָנוֹת שֶׁיֻּבְּאוּ: ',
-        cfg_wa_title: 'תַּבְנִית WhatsApp לְתַשְׁלוּם (Bit / PayBox)', cfg_ishuvim_title: 'יִשּׁוּבִים (מוּפְרָדִים בִּפְסִיק)', cfg_products_title: 'מוּצָרִים / בָּלוֹנִים (מוּפְרָדִים בִּפְסִיק)', btn_save: 'שְׁמוֹר', btn_save_masters: 'שְׁמוֹר נְתוּנִים',
+        cfg_themes_title: 'עֶרְכֵי נוֹשָׂא צֶבַע (10 סַגְנוֹנוֹת)', cfg_wa_title: 'תַּבְנִית WhatsApp לְתַשְׁלוּם (Bit / PayBox)', cfg_ishuvim_title: 'יִשּׁוּבִים (מוּפְרָדִים בִּפְסִיק)', cfg_products_title: 'מוּצָרִים / בָּלוֹנִים (מוּפְרָדִים בִּפְסִיק)', btn_save: 'שְׁמוֹר', btn_save_masters: 'שְׁמוֹר נְתוּנִים',
         sync_local: 'מְקוֹמִי', sync_loading: 'טוֹעֵן...', sync_saving: 'מְסַנְכְרֵן...', sync_ok: 'עָנָן OK', sync_err: 'שְׁגִיאַת עָנָן'
       }
     };
 
     function t(key) { return (I18N[curLang] && I18N[curLang][key]) || I18N.es[key] || key; }
-    function setTheme(c) { document.documentElement.style.setProperty('--primary', c); }
+
+    function applyTheme(color, themeId = 'custom') {
+      document.documentElement.style.setProperty('--primary', color);
+      const picker = document.getElementById('themeColor');
+      if (picker) picker.value = color;
+      const found = COLOR_THEMES.find(x => x.id === themeId || x.color.toLowerCase() === color.toLowerCase());
+      const label = document.getElementById('activeThemeLabel');
+      if (label) label.textContent = found ? (found[curLang] || found.es) : color;
+      renderThemePalette();
+    }
+
+    function setTheme(color, themeId = 'custom') {
+      state.theme = color;
+      state.themeId = themeId;
+      applyTheme(color, themeId);
+      save();
+    }
+
+    function renderThemePalette() {
+      const box = document.getElementById('themePalette');
+      if (!box) return;
+      box.innerHTML = COLOR_THEMES.map(th => {
+        const active = (state.themeId === th.id) || (state.themeId === 'custom' && state.theme.toLowerCase() === th.color.toLowerCase());
+        return `
+          <button type="button" onclick="setTheme('${th.color}', '${th.id}')" class="theme-swatch ios-press ${active ? 'is-selected' : ''} flex items-center gap-2.5 p-2.5 rounded-xl border bg-slate-50 text-start">
+            <span class="w-6 h-6 rounded-full shrink-0 shadow-inner" style="background:${th.color}"></span>
+            <span class="text-xs font-semibold truncate">${th[curLang] || th.es}</span>
+          </button>
+        `;
+      }).join('');
+    }
 
     function changeLang(lang) {
       curLang = lang;
@@ -475,6 +563,9 @@
     function showTab(id) {
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById('tab-' + id).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.tab === id);
+      });
     }
 
     function saveConfig() {
@@ -591,7 +682,7 @@
       consolidatedTable.innerHTML = Object.keys(map).sort().map(ish => {
         const g = map[ish];
         const breakdown = Object.entries(g.byProd).map(([p, q]) => `<span class="inline-block bg-slate-100 px-2 py-0.5 rounded text-xs me-1 mb-1">${p}: <b>${q}</b></span>`).join('');
-        return `<tr onclick="goToOrders('all', '${ish.replace(/'/g, "\\'")}')" class="hover:bg-blue-50 cursor-pointer transition">
+        return `<tr onclick="goToOrders('all', '${ish.replace(/'/g, "\\'")}')" class="ios-card hover:bg-blue-50 cursor-pointer">
           <td class="px-4 py-3 font-bold">${ish}</td><td class="px-4 py-3 text-center font-semibold">${g.total}</td>
           <td class="px-4 py-3 text-center font-semibold text-amber-600">${g.pending}</td><td class="px-4 py-3 text-center font-semibold text-rose-600">${g.unpaid}</td>
           <td class="px-4 py-3 text-center font-bold text-primary">${g.cylinders}</td><td class="px-4 py-3">${breakdown}</td></tr>`;
@@ -610,17 +701,17 @@
           let cardBg = 'bg-white border-amber-400', badgeCls = 'bg-amber-100 text-amber-800', badgeTxt = t('badge_pending');
           if (o.delivered && o.paid) { cardBg = 'bg-emerald-200 border-emerald-700'; badgeCls = 'bg-emerald-800 text-white'; badgeTxt = t('badge_paid_full'); }
           else if (o.delivered) { cardBg = 'bg-emerald-50 border-emerald-500'; badgeCls = 'bg-emerald-100 text-emerald-800'; badgeTxt = t('badge_delivered'); }
-          return `<div class="${cardBg} p-4 rounded-xl shadow border-s-4 space-y-2">
+          return `<div class="${cardBg} ios-card p-4 rounded-xl shadow border-s-4 space-y-2">
             <div class="flex justify-between items-center font-bold text-sm gap-2"><span>${o.id} - ${o.client}</span><span class="text-xs px-2 py-0.5 rounded whitespace-nowrap ${badgeCls}">${badgeTxt}</span></div>
             <div class="text-xs text-slate-700">${o.ishuv} • ${o.address} • ${o.date}</div>
             <div class="text-sm font-semibold">${o.product} × ${o.qty}</div>
             <div class="flex flex-wrap gap-2 pt-2 text-xs">
-              <a href="https://wa.me/${o.phone}" target="_blank" class="bg-green-600 text-white px-2.5 py-1 rounded">WhatsApp</a>
-              <a href="https://waze.com/ul?q=${encodeURIComponent(o.address + ' ' + o.ishuv)}" target="_blank" class="bg-sky-500 text-white px-2.5 py-1 rounded">Waze</a>
-              ${!o.delivered ? `<button onclick="toggleDelivered('${o.id}')" class="bg-primary text-white px-2.5 py-1 rounded">${t('btn_mark_delivered')}</button>` : ''}
-              <button onclick="togglePaid('${o.id}')" class="${o.paid ? 'bg-emerald-700' : 'bg-rose-500'} text-white px-2.5 py-1 rounded">${o.paid ? t('btn_paid') : t('btn_unpaid')}</button>
-              ${o.delivered ? `<button onclick="sendPayWa('${o.id}')" class="bg-purple-600 text-white px-2.5 py-1 rounded">${t('btn_pay_req')}</button>` : ''}
-              <button onclick="deleteOrder('${o.id}')" class="bg-slate-700 text-white px-2.5 py-1 rounded hover:bg-red-700">${t('btn_delete')}</button>
+              <a href="https://wa.me/${o.phone}" target="_blank" class="ios-press bg-green-600 text-white px-2.5 py-1 rounded">WhatsApp</a>
+              <a href="https://waze.com/ul?q=${encodeURIComponent(o.address + ' ' + o.ishuv)}" target="_blank" class="ios-press bg-sky-500 text-white px-2.5 py-1 rounded">Waze</a>
+              ${!o.delivered ? `<button onclick="toggleDelivered('${o.id}')" class="ios-press bg-primary text-white px-2.5 py-1 rounded">${t('btn_mark_delivered')}</button>` : ''}
+              <button onclick="togglePaid('${o.id}')" class="ios-press ${o.paid ? 'bg-emerald-700' : 'bg-rose-500'} text-white px-2.5 py-1 rounded">${o.paid ? t('btn_paid') : t('btn_unpaid')}</button>
+              ${o.delivered ? `<button onclick="sendPayWa('${o.id}')" class="ios-press bg-purple-600 text-white px-2.5 py-1 rounded">${t('btn_pay_req')}</button>` : ''}
+              <button onclick="deleteOrder('${o.id}')" class="ios-press bg-slate-700 text-white px-2.5 py-1 rounded hover:bg-red-700">${t('btn_delete')}</button>
             </div></div>`;
         }).join('');
         return `<div class="space-y-3"><div class="flex items-center justify-between bg-slate-200 px-4 py-2 rounded-lg"><h3 class="font-bold text-sm">${ishuv}</h3><span class="text-xs font-semibold text-slate-700">${items.length} ${t('group_orders')} • ${cylSum} ${t('group_cylinders')}</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${cards}</div></div>`;
@@ -648,6 +739,7 @@
       kardexList.innerHTML = state.kardex.map(k => `<div class="border-b py-1">${k.date} | <b>${k.typeKey ? t(k.typeKey) : k.type}</b> (${k.ref}) | ${k.prod}: <b>${k.qty}</b></div>`).join('') || t('empty_mov');
 
       cfgWaTemplate.value = state.waTemplate; cfgIshuvim.value = state.ishuvim.join(', '); cfgProducts.value = state.products.join(', ');
+      applyTheme(state.theme, state.themeId);
       renderConsolidated(); renderOrders(); renderClients(); setSyncBadge(cloudStatusKey);
     }
 
