@@ -55,6 +55,12 @@
       color: #0f172a;
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
     }
+    .range-btn.is-active {
+      background-color: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 4px 10px rgba(10, 110, 209, 0.22);
+    }
     .theme-swatch.is-selected {
       outline: 3px solid var(--primary);
       outline-offset: 2px;
@@ -132,37 +138,72 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900" data-i18n="kpi_title"></h2>
+          <p id="panelRangeLabel" class="text-xs font-medium text-slate-500 mt-0.5"></p>
         </div>
         <span class="text-xs font-bold surface-card px-3.5 py-1.5 rounded-full text-slate-700">תנחום גז</span>
       </div>
 
+      <!-- Barra de rango temporal tipo ERP -->
+      <div class="surface-card rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-range="all" onclick="setPanelRange('all')" class="range-btn ios-press is-active px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold whitespace-nowrap" data-i18n="rng_all"></button>
+          <button type="button" data-range="today" onclick="setPanelRange('today')" class="range-btn ios-press px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold whitespace-nowrap" data-i18n="rng_today"></button>
+          <button type="button" data-range="week" onclick="setPanelRange('week')" class="range-btn ios-press px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold whitespace-nowrap" data-i18n="rng_week"></button>
+          <button type="button" data-range="month" onclick="setPanelRange('month')" class="range-btn ios-press px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold whitespace-nowrap" data-i18n="rng_month"></button>
+          <button type="button" data-range="year" onclick="setPanelRange('year')" class="range-btn ios-press px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold whitespace-nowrap" data-i18n="rng_year"></button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <label class="flex items-center gap-1.5 text-slate-600 font-semibold">
+            <span data-i18n="rng_from"></span>
+            <input id="pDateFrom" type="date" onchange="setCustomPanelRange()" class="border rounded-xl px-2.5 py-1.5 text-xs" />
+          </label>
+          <label class="flex items-center gap-1.5 text-slate-600 font-semibold">
+            <span data-i18n="rng_to"></span>
+            <input id="pDateTo" type="date" onchange="setCustomPanelRange()" class="border rounded-xl px-2.5 py-1.5 text-xs" />
+          </label>
+          <button type="button" onclick="resetPanelRange()" class="ios-press border border-slate-300 bg-white text-slate-700 px-3 py-1.5 rounded-xl font-semibold" data-i18n="btn_clear_filters"></button>
+        </div>
+      </div>
+
+      <!-- KPIs reorganizados: Operación + Cobranza -->
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-        <button onclick="goToOrders('all')" class="ios-card surface-card text-start p-4 rounded-2xl border-s-4 border-primary">
-          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500" data-i18n="kpi_total"></div>
-          <div id="kpiTotal" class="text-2xl sm:text-3xl font-black mt-1.5 tabular-nums text-slate-900">0</div>
+        <button onclick="goToOrdersFromPanel('all')" class="ios-card surface-card text-start p-4 rounded-2xl border-s-4 border-primary">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500" data-i18n="kpi_total"></div>
+          <div id="kpiTotal" class="text-2xl sm:text-3xl font-black mt-1 tabular-nums text-slate-900">0</div>
+          <div class="text-[11px] text-slate-400 mt-1" data-i18n="kpi_sub_total"></div>
         </button>
-        <button onclick="goToOrders('pending')" class="ios-card surface-card text-start p-4 rounded-2xl border-s-4 border-amber-500">
-          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500" data-i18n="kpi_pending"></div>
-          <div id="kpiPending" class="text-2xl sm:text-3xl font-black text-amber-600 mt-1.5 tabular-nums">0</div>
+        <button onclick="goToOrdersFromPanel('pending')" class="ios-card surface-card text-start p-4 rounded-2xl border-s-4 border-amber-500">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500" data-i18n="kpi_pending"></div>
+          <div id="kpiPending" class="text-2xl sm:text-3xl font-black text-amber-600 mt-1 tabular-nums">0</div>
+          <div class="text-[11px] text-slate-400 mt-1" data-i18n="kpi_sub_pending"></div>
         </button>
-        <button onclick="goToOrders('delivered')" class="ios-card surface-card text-start p-4 rounded-2xl border-s-4 border-emerald-500">
-          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500" data-i18n="kpi_delivered"></div>
-          <div id="kpiDelivered" class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1.5 tabular-nums">0</div>
+        <button onclick="goToOrdersFromPanel('delivered')" class="ios-card surface-card text-start p-4 rounded-2xl border-s-4 border-emerald-500">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500" data-i18n="kpi_delivered"></span>
+            <span id="kpiDeliveredPct" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 tabular-nums">0%</span>
+          </div>
+          <div id="kpiDelivered" class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1 tabular-nums">0</div>
+          <div class="text-[11px] text-slate-400 mt-1" data-i18n="kpi_sub_delivered"></div>
         </button>
-        <button onclick="goToOrders('unpaid')" class="ios-card surface-card text-start p-4 rounded-2xl border-s-4 border-rose-500">
-          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500" data-i18n="kpi_unpaid"></div>
-          <div id="kpiUnpaid" class="text-2xl sm:text-3xl font-black text-rose-600 mt-1.5 tabular-nums">0</div>
+        <button onclick="goToOrdersFromPanel('unpaid')" class="ios-card surface-card text-start p-4 rounded-2xl border-s-4 border-rose-500">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500" data-i18n="kpi_unpaid"></div>
+          <div id="kpiUnpaid" class="text-2xl sm:text-3xl font-black text-rose-600 mt-1 tabular-nums">0</div>
+          <div class="text-[11px] text-slate-400 mt-1" data-i18n="kpi_sub_unpaid"></div>
         </button>
-        <button onclick="goToOrders('paid')" class="ios-card surface-card text-start col-span-2 sm:col-span-1 p-4 rounded-2xl border-s-4 border-teal-600">
-          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500" data-i18n="kpi_paid"></div>
-          <div id="kpiPaid" class="text-2xl sm:text-3xl font-black text-teal-700 mt-1.5 tabular-nums">0</div>
+        <button onclick="goToOrdersFromPanel('paid')" class="ios-card surface-card text-start col-span-2 sm:col-span-1 p-4 rounded-2xl border-s-4 border-teal-600">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500" data-i18n="kpi_paid"></div>
+          <div id="kpiPaid" class="text-2xl sm:text-3xl font-black text-teal-700 mt-1 tabular-nums">0</div>
+          <div class="text-[11px] text-slate-400 mt-1" data-i18n="kpi_sub_paid"></div>
         </button>
       </div>
 
       <div class="surface-card rounded-2xl p-4 sm:p-5 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <h3 class="font-bold text-sm sm:text-base text-slate-900" data-i18n="ref_totals_title"></h3>
-          <span class="text-xs font-bold text-primary bg-blue-50 px-3 py-1 rounded-full" id="panelGrandCylindersBadge"></span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full" id="panelDeliveredCylindersBadge"></span>
+            <span class="text-xs font-bold text-primary bg-blue-50 px-3 py-1 rounded-full" id="panelGrandCylindersBadge"></span>
+          </div>
         </div>
         <div id="refTotalsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
       </div>
@@ -405,6 +446,10 @@
     const API_URL = 'https://script.google.com/macros/s/AKfycbxDxi9AmeFdfiGGkJScISITaNePLO-1rqBK2BPFwZrVBzgQvNVr86O6W5G711OJlb6a/exec';
     let cloudStatusKey = 'sync_loading';
 
+    let panelRange = 'all';
+    let panelFrom = '';
+    let panelTo = '';
+
     let deliveryGraceIds = new Set();
     let deliveryCountdownTimer = null;
     let deliveryRemaining = 0;
@@ -451,6 +496,89 @@
       cloudStatusKey = key;
       const el = document.getElementById('syncStatus');
       if (el) el.textContent = t(key);
+    }
+
+    function toIsoDate(d) {
+      const dt = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const day = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getRangeBounds(range) {
+      const now = new Date();
+      const todayStr = toIsoDate(now);
+      if (range === 'today') return { from: todayStr, to: todayStr };
+      if (range === 'week') {
+        const day = now.getDay();
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day);
+        return { from: toIsoDate(start), to: todayStr };
+      }
+      if (range === 'month') {
+        const start = new Date(now.getFullYear(), now.getMonth(), 1);
+        return { from: toIsoDate(start), to: todayStr };
+      }
+      if (range === 'year') {
+        const start = new Date(now.getFullYear(), 0, 1);
+        return { from: toIsoDate(start), to: todayStr };
+      }
+      return { from: '', to: '' };
+    }
+
+    function setPanelRange(range) {
+      panelRange = range;
+      const b = getRangeBounds(range);
+      panelFrom = b.from;
+      panelTo = b.to;
+      pDateFrom.value = panelFrom;
+      pDateTo.value = panelTo;
+      updateRangeButtons();
+      renderKpisAndStock();
+      renderConsolidated();
+    }
+
+    function setCustomPanelRange() {
+      panelRange = 'custom';
+      panelFrom = pDateFrom.value || '';
+      panelTo = pDateTo.value || '';
+      updateRangeButtons();
+      renderKpisAndStock();
+      renderConsolidated();
+    }
+
+    function resetPanelRange() {
+      setPanelRange('all');
+    }
+
+    function updateRangeButtons() {
+      document.querySelectorAll('.range-btn').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.range === panelRange);
+      });
+      const lbl = document.getElementById('panelRangeLabel');
+      if (!lbl) return;
+      if (panelRange === 'all') lbl.textContent = t('rng_desc_all');
+      else if (panelRange === 'custom') lbl.textContent = `${t('rng_desc_custom')}: ${panelFrom || '…'} → ${panelTo || '…'}`;
+      else lbl.textContent = `${t('rng_desc_' + panelRange)} (${panelFrom} → ${panelTo})`;
+    }
+
+    function getPanelOrders() {
+      if (panelRange === 'all' && !panelFrom && !panelTo) return state.orders;
+      return state.orders.filter(o => {
+        const d = String(o.date || '');
+        if (!d) return false;
+        if (panelFrom && d < panelFrom) return false;
+        if (panelTo && d > panelTo) return false;
+        return true;
+      });
+    }
+
+    function goToOrdersFromPanel(status) {
+      fStatus.value = status;
+      fIshuv.value = '';
+      fDate.value = (panelRange === 'today' && panelFrom) ? panelFrom : '';
+      showTab('dispatch');
+      renderOrders();
     }
 
     function extractClientName(obj) {
@@ -756,8 +884,11 @@
     const I18N = {
       es: {
         dir: 'ltr', nav_dash: 'Panel', nav_new: 'Nuevo Pedido', nav_dispatch: 'Despachos', nav_clients: 'Clientes', nav_inv: 'Inventario', nav_excel: 'Excel', nav_cfg: 'Configuración',
-        kpi_title: 'Panel • תנחום גז', kpi_total: 'Total Pedidos', kpi_pending: 'Pendientes', kpi_delivered: 'Entregados', kpi_unpaid: 'Por Cobrar', kpi_paid: 'Pagados',
-        ref_totals_title: 'Total por Referencia (Balones)', empty_refs: 'No hay unidades pedidas por referencia.', final_summary_title: 'Total General y por Ishuv', total_cylinders_label: 'Total Balones',
+        kpi_title: 'Panel • תנחום גז', kpi_total: 'Pedidos', kpi_pending: 'Por Entregar', kpi_delivered: 'Entregados', kpi_unpaid: 'Por Cobrar', kpi_paid: 'Pagados',
+        kpi_sub_total: 'En el rango', kpi_sub_pending: 'En ruta / cola', kpi_sub_delivered: 'Completados', kpi_sub_unpaid: 'Entregados sin pagar', kpi_sub_paid: 'Cobrado',
+        rng_all: 'Todo', rng_today: 'Hoy', rng_week: 'Semana', rng_month: 'Mes', rng_year: 'Año', rng_from: 'Desde', rng_to: 'Hasta',
+        rng_desc_all: 'Mostrando: Histórico completo', rng_desc_today: 'Mostrando: Hoy', rng_desc_week: 'Mostrando: Semana actual', rng_desc_month: 'Mostrando: Mes actual', rng_desc_year: 'Mostrando: Año actual', rng_desc_custom: 'Mostrando: Rango',
+        ref_totals_title: 'Total por Referencia (Balones)', empty_refs: 'No hay unidades pedidas en este rango.', final_summary_title: 'Total General y por Ishuv', total_cylinders_label: 'Total Balones', delivered_cylinders_label: 'Entregados',
         cons_title: 'Consolidado por Ishuv', cons_hint: 'Haz clic en una fila para ver sus pedidos', cons_cylinders: 'Total Balones', cons_breakdown: 'Detalle por Balón', cons_grand_total: 'TOTAL GENERAL',
         new_order_title: 'Registrar Nuevo Pedido — תנחום גז', lbl_client: 'Cliente', lbl_phone: 'Celular', lbl_ishuv: 'Ishuv', lbl_date: 'Fecha', lbl_address: 'Dirección', lbl_items: 'Referencias / Balones del Pedido', btn_add_item: '+ Agregar referencia', btn_save_order: 'Guardar Pedido',
         client_found: 'Cliente guardado — datos autocompletados', client_found_no_name: 'Dirección e Ishuv cargados — escribe el nombre para guardarlo',
@@ -777,8 +908,11 @@
       },
       en: {
         dir: 'ltr', nav_dash: 'Dashboard', nav_new: 'New Order', nav_dispatch: 'Dispatch', nav_clients: 'Clients', nav_inv: 'Inventory', nav_excel: 'Excel', nav_cfg: 'Settings',
-        kpi_title: 'Dashboard • תנחום גז', kpi_total: 'Total Orders', kpi_pending: 'Pending', kpi_delivered: 'Delivered', kpi_unpaid: 'Unpaid', kpi_paid: 'Paid',
-        ref_totals_title: 'Totals by Reference (Cylinders)', empty_refs: 'No cylinder units ordered yet.', final_summary_title: 'Grand Total & by Ishuv', total_cylinders_label: 'Total Cylinders',
+        kpi_title: 'Dashboard • תנחום גז', kpi_total: 'Orders', kpi_pending: 'Pending', kpi_delivered: 'Delivered', kpi_unpaid: 'Unpaid', kpi_paid: 'Paid',
+        kpi_sub_total: 'In range', kpi_sub_pending: 'Awaiting route', kpi_sub_delivered: 'Completed', kpi_sub_unpaid: 'Delivered unpaid', kpi_sub_paid: 'Collected',
+        rng_all: 'All', rng_today: 'Today', rng_week: 'Week', rng_month: 'Month', rng_year: 'Year', rng_from: 'From', rng_to: 'To',
+        rng_desc_all: 'Showing: All history', rng_desc_today: 'Showing: Today', rng_desc_week: 'Showing: This week', rng_desc_month: 'Showing: This month', rng_desc_year: 'Showing: This year', rng_desc_custom: 'Showing: Range',
+        ref_totals_title: 'Totals by Reference (Cylinders)', empty_refs: 'No units ordered in this range.', final_summary_title: 'Grand Total & by Ishuv', total_cylinders_label: 'Total Cylinders', delivered_cylinders_label: 'Delivered',
         cons_title: 'Summary by Ishuv', cons_hint: 'Click any row to view its orders', cons_cylinders: 'Total Cylinders', cons_breakdown: 'Breakdown by Type', cons_grand_total: 'GRAND TOTAL',
         new_order_title: 'Create New Order — תנחום גז', lbl_client: 'Customer', lbl_phone: 'Mobile', lbl_ishuv: 'Ishuv', lbl_date: 'Date', lbl_address: 'Address', lbl_items: 'Order Items / Cylinders', btn_add_item: '+ Add item', btn_save_order: 'Save Order',
         client_found: 'Saved client found — details autofilled', client_found_no_name: 'Address & Ishuv loaded — enter name to save',
@@ -798,8 +932,11 @@
       },
       he: {
         dir: 'rtl', nav_dash: 'לוּחַ בַּקָּרָה', nav_new: 'הַזְמָנָה חֲדָשָׁה', nav_dispatch: 'מִשְׁלוֹחִים', nav_clients: 'לָקוֹחוֹת', nav_inv: 'מְלַאי', nav_excel: 'אַקְסֶל', nav_cfg: 'הַגְדָּרוֹת',
-        kpi_title: 'לוח בקרה • תנחום גז', kpi_total: 'סַךְ הַזְמָנוֹת', kpi_pending: 'מַמְתִּינִים', kpi_delivered: 'נִמְסְרוּ', kpi_unpaid: 'לְתַשְׁלוּם', kpi_paid: 'שולמו',
-        ref_totals_title: 'סה"כ לפי סוג בלון', empty_refs: 'אין יחידות מוזמנות לפי סוג.', final_summary_title: 'סה"כ כללי ולפי יישוב', total_cylinders_label: 'סה"כ בלונים',
+        kpi_title: 'לוח בקרה • תנחום גז', kpi_total: 'הזמנות', kpi_pending: 'למסירה', kpi_delivered: 'נִמְסְרוּ', kpi_unpaid: 'לְתַשְׁלוּם', kpi_paid: 'שולמו',
+        kpi_sub_total: 'בטווח', kpi_sub_pending: 'ממתינים לנהג', kpi_sub_delivered: 'הושלמו', kpi_sub_unpaid: 'נמסרו ללא תשלום', kpi_sub_paid: 'נגבה',
+        rng_all: 'הכל', rng_today: 'היום', rng_week: 'שבוע', rng_month: 'חודש', rng_year: 'שנה', rng_from: 'מ-', rng_to: 'עד',
+        rng_desc_all: 'מציג: כל ההיסטוריה', rng_desc_today: 'מציג: היום', rng_desc_week: 'מציג: השבוע', rng_desc_month: 'מציג: החודש', rng_desc_year: 'מציג: השנה', rng_desc_custom: 'מציג: טווח',
+        ref_totals_title: 'סה"כ לפי סוג בלון', empty_refs: 'אין יחידות בטווח זה.', final_summary_title: 'סה"כ כללי ולפי יישוב', total_cylinders_label: 'סה"כ בלונים', delivered_cylinders_label: 'נמסרו',
         cons_title: 'רִכּוּז לְפִי יִשּׁוּב', cons_hint: 'לְחַץ עַל שׁוּרָה כְּדֵי לִצְפּוֹת בַּהַזְמָנוֹת', cons_cylinders: 'סַךְ בָּלוֹנִים', cons_breakdown: 'פֵּרוּט לְפִי סוּג', cons_grand_total: 'סה"כ כללי',
         new_order_title: 'הזמנה חדשה • תנחום גז', lbl_client: 'לָקוֹחַ', lbl_phone: 'נַיָּד', lbl_ishuv: 'יִשּׁוּב', lbl_date: 'תַּאֲרִיךְ', lbl_address: 'כְּתוֹבֶת', lbl_items: 'פריטים בהזמנה', btn_add_item: '+ הוסף פריט', btn_save_order: 'שְׁמוֹר הַזְמָנָה',
         client_found: 'נִמְצָא לָקוֹחַ שָׁמוּר — הַפְּרָטִים הוּשְׁלְמוּ', client_found_no_name: 'כְּתוֹבֶת וְיִשּׁוּב נִטְעֲנוּ — הַזֵּן שֵׁם',
@@ -861,6 +998,7 @@
         const key = el.dataset.i18n;
         if (I18N[lang][key]) el.textContent = I18N[lang][key];
       });
+      updateRangeButtons();
       updateDeliveryBannerText();
       renderAll();
     }
@@ -1071,11 +1209,12 @@
     }
 
     function renderConsolidated() {
+      const scopedOrders = getPanelOrders();
       const map = {};
       const byRef = {};
-      let grandOrders = 0, grandPending = 0, grandUnpaid = 0, grandPaid = 0, grandCylinders = 0;
+      let grandOrders = 0, grandPending = 0, grandUnpaid = 0, grandPaid = 0, grandCylinders = 0, deliveredCylinders = 0;
 
-      state.orders.forEach(o => {
+      scopedOrders.forEach(o => {
         if (!map[o.ishuv]) map[o.ishuv] = { total: 0, pending: 0, unpaid: 0, paid: 0, cylinders: 0, byProd: {} };
         const g = map[o.ishuv];
         g.total++; grandOrders++;
@@ -1087,6 +1226,7 @@
         items.forEach(it => {
           g.cylinders += it.qty;
           grandCylinders += it.qty;
+          if (o.delivered) deliveredCylinders += it.qty;
           g.byProd[it.product] = (g.byProd[it.product] || 0) + it.qty;
           if (!byRef[it.product]) byRef[it.product] = { total: 0, pending: 0, unpaid: 0 };
           byRef[it.product].total += it.qty;
@@ -1130,6 +1270,7 @@
         </div>
       `).join('') || `<div class="col-span-full text-xs text-slate-400 py-2">${t('empty_refs')}</div>`;
 
+      panelDeliveredCylindersBadge.textContent = `${t('delivered_cylinders_label')}: ${deliveredCylinders}`;
       panelGrandCylindersBadge.textContent = `${t('total_cylinders_label')}: ${grandCylinders}`;
       panelGrandTotalPill.textContent = `${t('cons_grand_total')}: ${grandCylinders} ${t('group_cylinders')}`;
       panelIshuvTotalsChips.innerHTML = ishuvKeys.map(ish => `
@@ -1209,11 +1350,20 @@
     }
 
     function renderKpisAndStock() {
-      kpiTotal.textContent = state.orders.length;
-      kpiPending.textContent = state.orders.filter(o => !o.delivered).length;
-      kpiDelivered.textContent = state.orders.filter(o => o.delivered).length;
-      kpiUnpaid.textContent = state.orders.filter(o => o.delivered && !o.paid).length;
-      kpiPaid.textContent = state.orders.filter(o => o.paid).length;
+      const scoped = getPanelOrders();
+      const total = scoped.length;
+      const pending = scoped.filter(o => !o.delivered).length;
+      const delivered = scoped.filter(o => o.delivered).length;
+      const unpaid = scoped.filter(o => o.delivered && !o.paid).length;
+      const paid = scoped.filter(o => o.paid).length;
+      const pct = total ? Math.round((delivered / total) * 100) : 0;
+
+      kpiTotal.textContent = total;
+      kpiPending.textContent = pending;
+      kpiDelivered.textContent = delivered;
+      kpiDeliveredPct.textContent = `${pct}%`;
+      kpiUnpaid.textContent = unpaid;
+      kpiPaid.textContent = paid;
 
       stockTable.innerHTML = state.products.map(p => {
         const qty = state.stock[p] || 0;
@@ -1266,6 +1416,7 @@
       cfgCountryCode.value = state.countryCode || '972';
       cfgWaTemplate.value = state.waTemplate; cfgIshuvim.value = state.ishuvim.join(', '); cfgProducts.value = state.products.join(', ');
       applyTheme(state.theme, state.themeId);
+      updateRangeButtons();
       renderConsolidated(); renderOrders(); renderClients(); setSyncBadge(cloudStatusKey);
     }
 
