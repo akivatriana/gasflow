@@ -553,7 +553,7 @@
         clients_title: 'Libreta de Clientes (por celular)', btn_sync_clients: 'Importar desde pedidos', btn_save_client: 'Guardar Cliente', lbl_actions: 'Acciones', btn_use: 'Pedir', confirm_delete_client: '¿Eliminar este cliente de la libreta?', empty_clients: 'Sin clientes guardados.',
         lbl_filter_ishuv: 'Filtrar Ishuv', lbl_status: 'Estado', st_pending: 'Pendientes', st_all: 'Todos', st_delivered: 'Entregados', st_unpaid: 'Por Cobrar', btn_clear_filters: 'Limpiar',
         badge_delivered: 'Entregado', badge_pending: 'Pendiente', badge_paid_full: 'Entregado y Pagado',
-        btn_mark_delivered: 'Marcar Entregado', btn_paid: '✓ Pagado', btn_unpaid: 'Por Cobrar', btn_pay_req: 'Cobrar Bit/PayBox', btn_delete: 'Borrar',
+        btn_mark_delivered: 'Entregado', btn_paid: '✓ Pagado', btn_mark_paid: 'Pagado', btn_pay_req: 'Cobrar', btn_delete: 'Borrar',
         confirm_delete: '¿Seguro que deseas borrar este pedido? Si ya estaba entregado, las unidades volverán al inventario.',
         empty_orders: 'Sin pedidos para este filtro.', group_orders: 'pedidos', group_cylinders: 'balones',
         inv_entry_title: 'Entrada de Inventario', btn_add_stock: '+ Entrada', inv_stock_title: 'Stock Actual', inv_kardex_title: 'Movimientos (Kardex)',
@@ -572,7 +572,7 @@
         clients_title: 'Client Directory (by mobile)', btn_sync_clients: 'Sync from orders', btn_save_client: 'Save Client', lbl_actions: 'Actions', btn_use: 'Order', confirm_delete_client: 'Delete this client from directory?', empty_clients: 'No saved clients.',
         lbl_filter_ishuv: 'Filter Ishuv', lbl_status: 'Status', st_pending: 'Pending', st_all: 'All', st_delivered: 'Delivered', st_unpaid: 'Unpaid', btn_clear_filters: 'Clear',
         badge_delivered: 'Delivered', badge_pending: 'Pending', badge_paid_full: 'Delivered & Paid',
-        btn_mark_delivered: 'Mark Delivered', btn_paid: '✓ Paid', btn_unpaid: 'Unpaid', btn_pay_req: 'Request Bit/PayBox', btn_delete: 'Delete',
+        btn_mark_delivered: 'Delivered', btn_paid: '✓ Paid', btn_mark_paid: 'Paid', btn_pay_req: 'Collect', btn_delete: 'Delete',
         confirm_delete: 'Delete this order? If it was already delivered, stock will be returned to inventory.',
         empty_orders: 'No orders match this filter.', group_orders: 'orders', group_cylinders: 'cylinders',
         inv_entry_title: 'Inventory Receipt', btn_add_stock: '+ Add Stock', inv_stock_title: 'Current Stock', inv_kardex_title: 'Stock Movements',
@@ -591,7 +591,7 @@
         clients_title: 'סֵפֶר לָקוֹחוֹת (לְפִי נַיָּד)', btn_sync_clients: 'יִבּוּא מֵהַזְמָנוֹת', btn_save_client: 'שְׁמוֹר לָקוֹחַ', lbl_actions: 'פְּעֻלּוֹת', btn_use: 'הַזְמֵן', confirm_delete_client: 'לִמְחוֹק אֶת הַלָּקוֹחַ?', empty_clients: 'אֵין לָקוֹחוֹת שְׁמוּרִים.',
         lbl_filter_ishuv: 'סִנּוּן יִשּׁוּב', lbl_status: 'סְטָטוּס', st_pending: 'מַמְתִּינִים', st_all: 'הַכֹּל', st_delivered: 'נִמְסְרוּ', st_unpaid: 'לְתַשְׁלוּם', btn_clear_filters: 'נַקֵּה',
         badge_delivered: 'נִמְסַר', badge_pending: 'מַמְתִּין', badge_paid_full: 'נִמְסַר וְשֻׁלַּם',
-        btn_mark_delivered: 'סַמֵּן כְּנִמְסַר', btn_paid: '✓ שֻׁלַּם', btn_unpaid: 'לְתַשְׁלוּם', btn_pay_req: 'שְׁלַח דְּרִישַׁת Bit/PayBox', btn_delete: 'מְחַק',
+        btn_mark_delivered: 'נִמְסַר', btn_paid: '✓ שֻׁלַּם', btn_mark_paid: 'שֻׁלַּם', btn_pay_req: 'גְּבִיָּה', btn_delete: 'מְחַק',
         confirm_delete: 'לִמְחוֹק אֶת הַהַזְמָנָה? אִם כְּבָר נִמְסְרָה, הַכַּמּוּת תֻּחְזַר לַמְּלַאי.',
         empty_orders: 'אֵין הַזְמָנוֹת לַסִּנּוּן הַזֶּה.', group_orders: 'הַזְמָנוֹת', group_cylinders: 'בָּלוֹנִים',
         inv_entry_title: 'קְלִיטַת מְלַאי', btn_add_stock: '+ הוֹסָפָה', inv_stock_title: 'מְלַאי נוֹכְחִי', inv_kardex_title: 'תְּנוּעוֹת מְלַאי',
@@ -798,17 +798,34 @@
           if (o.delivered && o.paid) { cardBg = 'bg-emerald-200 border-emerald-700'; badgeCls = 'bg-emerald-800 text-white'; badgeTxt = t('badge_paid_full'); }
           else if (o.delivered) { cardBg = 'bg-emerald-50 border-emerald-500'; badgeCls = 'bg-emerald-100 text-emerald-800'; badgeTxt = t('badge_delivered'); }
           const waHref = buildWaUrl(o.phone);
+
+          const actionsHtml = !o.delivered
+            ? `
+              <a href="${waHref}" target="_blank" class="ios-press bg-green-600 text-white px-3 py-1.5 rounded-lg">WhatsApp</a>
+              <a href="https://waze.com/ul?q=${encodeURIComponent(o.address + ' ' + o.ishuv)}" target="_blank" class="ios-press bg-sky-500 text-white px-3 py-1.5 rounded-lg">Waze</a>
+              <button onclick="toggleDelivered('${o.id}')" class="ios-press bg-primary text-white px-3 py-1.5 rounded-lg font-semibold">${t('btn_mark_delivered')}</button>
+              <button onclick="deleteOrder('${o.id}')" class="ios-press bg-slate-700 text-white px-3 py-1.5 rounded-lg hover:bg-red-700">${t('btn_delete')}</button>
+            `
+            : `
+              <a href="${waHref}" target="_blank" class="ios-press bg-green-600 text-white px-3 py-1.5 rounded-lg">WhatsApp</a>
+              <a href="https://waze.com/ul?q=${encodeURIComponent(o.address + ' ' + o.ishuv)}" target="_blank" class="ios-press bg-sky-500 text-white px-3 py-1.5 rounded-lg">Waze</a>
+              <button onclick="sendPayWa('${o.id}')" class="ios-press ${o.paid ? 'bg-purple-400/70' : 'bg-purple-600'} text-white px-3 py-1.5 rounded-lg">${t('btn_pay_req')}</button>
+              <button onclick="togglePaid('${o.id}')" class="ios-press ${o.paid ? 'bg-emerald-700' : 'bg-rose-500'} text-white px-3 py-1.5 rounded-lg font-semibold">${o.paid ? t('btn_paid') : t('btn_mark_paid')}</button>
+              <button onclick="deleteOrder('${o.id}')" class="ios-press bg-slate-700 text-white px-3 py-1.5 rounded-lg hover:bg-red-700">${t('btn_delete')}</button>
+            `;
+
           return `<div class="${cardBg} ios-card p-4 rounded-xl shadow border-s-4 space-y-2">
-            <div class="flex justify-between items-center font-bold text-sm gap-2"><span>${o.id} - ${o.client}</span><span class="text-xs px-2 py-0.5 rounded whitespace-nowrap ${badgeCls}">${badgeTxt}</span></div>
+            <div class="flex justify-between items-start gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-base leading-tight truncate">${o.client}</div>
+                <div class="text-[11px] font-mono text-slate-400 mt-0.5">#${o.id}</div>
+              </div>
+              <span class="text-xs px-2 py-0.5 rounded whitespace-nowrap shrink-0 ${badgeCls}">${badgeTxt}</span>
+            </div>
             <div class="text-xs text-slate-700">${o.ishuv} • ${o.address} • ${o.date} • ${toWhatsAppPhone(o.phone)}</div>
             <div class="text-sm font-semibold">${o.product} × ${o.qty}</div>
             <div class="flex flex-wrap gap-2 pt-2 text-xs">
-              <a href="${waHref}" target="_blank" class="ios-press bg-green-600 text-white px-2.5 py-1 rounded">WhatsApp</a>
-              <a href="https://waze.com/ul?q=${encodeURIComponent(o.address + ' ' + o.ishuv)}" target="_blank" class="ios-press bg-sky-500 text-white px-2.5 py-1 rounded">Waze</a>
-              ${!o.delivered ? `<button onclick="toggleDelivered('${o.id}')" class="ios-press bg-primary text-white px-2.5 py-1 rounded">${t('btn_mark_delivered')}</button>` : ''}
-              <button onclick="togglePaid('${o.id}')" class="ios-press ${o.paid ? 'bg-emerald-700' : 'bg-rose-500'} text-white px-2.5 py-1 rounded">${o.paid ? t('btn_paid') : t('btn_unpaid')}</button>
-              ${o.delivered ? `<button onclick="sendPayWa('${o.id}')" class="ios-press bg-purple-600 text-white px-2.5 py-1 rounded">${t('btn_pay_req')}</button>` : ''}
-              <button onclick="deleteOrder('${o.id}')" class="ios-press bg-slate-700 text-white px-2.5 py-1 rounded hover:bg-red-700">${t('btn_delete')}</button>
+              ${actionsHtml}
             </div></div>`;
         }).join('');
         return `<div class="space-y-3"><div class="flex items-center justify-between bg-slate-200 px-4 py-2 rounded-lg"><h3 class="font-bold text-sm">${ishuv}</h3><span class="text-xs font-semibold text-slate-700">${items.length} ${t('group_orders')} • ${cylSum} ${t('group_cylinders')}</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${cards}</div></div>`;
