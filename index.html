@@ -14,7 +14,6 @@
     .text-primary { color: var(--primary); }
     .border-primary { border-color: var(--primary); }
 
-    /* Tacto tipo iPhone: hundimiento suave al pulsar */
     .ios-press {
       transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease, background-color 140ms ease, filter 140ms ease;
       -webkit-tap-highlight-color: transparent;
@@ -129,7 +128,7 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold mb-1" data-i18n="lbl_phone"></label>
-              <input id="oPhone" required placeholder="97250... / 050..." oninput="handlePhoneLookup()" onblur="handlePhoneLookup()" class="w-full border rounded px-3 py-2 text-sm" />
+              <input id="oPhone" required placeholder="054... / 97254..." oninput="handlePhoneLookup()" onblur="handlePhoneLookup()" class="w-full border rounded px-3 py-2 text-sm" />
               <div id="clientLookupHint" class="text-xs text-emerald-700 font-medium mt-1 min-h-[1rem]"></div>
             </div>
             <div>
@@ -200,7 +199,7 @@
           </div>
         </div>
         <form id="clientForm" onsubmit="saveClientManual(event)" class="grid grid-cols-1 md:grid-cols-5 gap-2 pt-2 border-t">
-          <input id="cPhone" required placeholder="050..." class="border rounded px-3 py-2 text-sm" />
+          <input id="cPhone" required placeholder="054... / 97254..." class="border rounded px-3 py-2 text-sm" />
           <input id="cName" required placeholder="Nombre" class="border rounded px-3 py-2 text-sm" />
           <select id="cIshuv" class="border rounded px-3 py-2 text-sm"></select>
           <input id="cAddress" required placeholder="Dirección" class="border rounded px-3 py-2 text-sm" />
@@ -262,7 +261,6 @@
 
     <!-- CONFIGURACIÓN -->
     <section id="tab-config" class="tab-panel hidden space-y-4">
-      <!-- 10 Temas de Colores -->
       <div class="bg-white p-5 rounded-xl shadow space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-lg font-bold" data-i18n="cfg_themes_title"></h2>
@@ -273,7 +271,9 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-white p-4 rounded-xl shadow space-y-2">
-          <h3 class="font-bold text-sm" data-i18n="cfg_wa_title"></h3>
+          <h3 class="font-bold text-sm" data-i18n="cfg_country_title"></h3>
+          <input id="cfgCountryCode" type="text" placeholder="972" class="w-full border rounded px-3 py-2 text-sm" />
+          <h3 class="font-bold text-sm pt-2" data-i18n="cfg_wa_title"></h3>
           <textarea id="cfgWaTemplate" rows="3" class="w-full border rounded p-2 text-sm"></textarea>
           <button onclick="saveConfig()" class="ios-press bg-primary text-white px-4 py-1.5 rounded text-sm" data-i18n="btn_save"></button>
         </div>
@@ -309,6 +309,7 @@
     const defaultState = {
       orders: [],
       clients: {},
+      countryCode: '972',
       theme: '#0a6ed1',
       themeId: 'ocean',
       stock: { 'Balón 12kg': 50, 'Balón 48kg': 20, 'Balón 5kg': 30, 'Balón Camping': 15, 'Balón Industrial': 10 },
@@ -320,6 +321,7 @@
 
     let state = JSON.parse(localStorage.getItem('gasflow_sd')) || defaultState;
     state.clients = state.clients || {};
+    state.countryCode = normalizePhone(state.countryCode) || '972';
     state.theme = state.theme || localStorage.getItem('gasflow_theme') || '#0a6ed1';
     state.themeId = state.themeId || 'ocean';
     let curLang = localStorage.getItem('gasflow_lang') || 'es';
@@ -331,7 +333,44 @@
       if (el) el.textContent = t(key);
     }
 
+    function normalizeExistingData() {
+      const cc = normalizePhone(state.countryCode) || '972';
+      const nextClients = {};
+      Object.entries(state.clients || {}).forEach(([k, c]) => {
+        const rawPhone = c && (c.phone || k);
+        const waPhone = toWhatsAppPhone(rawPhone, cc);
+        if (!waPhone) return;
+        const name = String((c && (c.name || c.client || c.nombre)) || '').trim();
+        const prev = nextClients[waPhone] || {};
+        nextClients[waPhone] = {
+          name: name || prev.name || '',
+          phone: waPhone,
+          ishuv: String((c && c.ishuv) || prev.ishuv || '').trim(),
+          address: String((c && (c.address || c.direccion)) || prev.address || '').trim(),
+          updatedAt: (c && c.updatedAt) || prev.updatedAt || new Date().toISOString().slice(0, 10)
+        };
+      });
+      state.clients = nextClients;
+
+      (state.orders || []).forEach(o => {
+        const waPhone = toWhatsAppPhone(o.phone, cc);
+        if (waPhone) o.phone = waPhone;
+        const name = String(o.client || o.name || o.nombre || '').trim();
+        if (waPhone && (name || o.address || o.ishuv)) {
+          const cur = state.clients[waPhone] || {};
+          state.clients[waPhone] = {
+            name: cur.name || name,
+            phone: waPhone,
+            ishuv: cur.ishuv || o.ishuv || '',
+            address: cur.address || o.address || '',
+            updatedAt: cur.updatedAt || o.date || new Date().toISOString().slice(0, 10)
+          };
+        }
+      });
+    }
+
     function save() {
+      normalizeExistingData();
       localStorage.setItem('gasflow_sd', JSON.stringify(state));
       localStorage.setItem('gasflow_theme', state.theme);
       renderAll();
@@ -352,7 +391,8 @@
           state = {
             ...defaultState,
             ...data,
-            clients: (data.clients && typeof data.clients === 'object') ? data.clients : (state.clients || {}),
+            clients: (data.clients && typeof data.clients === 'object') ? { ...(state.clients || {}), ...data.clients } : (state.clients || {}),
+            countryCode: normalizePhone(data.countryCode || state.countryCode) || '972',
             theme: data.theme || state.theme || '#0a6ed1',
             themeId: data.themeId || state.themeId || 'ocean',
             stock: { ...defaultState.stock, ...(data.stock || {}) },
@@ -360,6 +400,7 @@
             ishuvim: Array.isArray(data.ishuvim) && data.ishuvim.length ? data.ishuvim : defaultState.ishuvim,
             products: Array.isArray(data.products) && data.products.length ? data.products : defaultState.products
           };
+          normalizeExistingData();
           localStorage.setItem('gasflow_sd', JSON.stringify(state));
           applyTheme(state.theme, state.themeId);
           setSyncBadge('sync_ok');
@@ -373,29 +414,62 @@
       }
     }
 
-    // MÓDULO 2: CLIENTES (CLAVE = CELULAR)
+    // MÓDULO 2: CLIENTES (CLAVE = CELULAR INTERNACIONAL)
     function normalizePhone(raw) { return String(raw || '').replace(/\D/g, ''); }
+
+    function toWhatsAppPhone(raw, cc = state.countryCode || '972') {
+      let digits = normalizePhone(raw);
+      const code = normalizePhone(cc) || '972';
+      if (!digits) return '';
+      if (digits.startsWith('00')) digits = digits.slice(2);
+      if (digits.startsWith(code)) return digits;
+      if (digits.startsWith('0') && digits.length >= 9 && digits.length <= 10) {
+        return code + digits.slice(1);
+      }
+      return digits;
+    }
 
     function findClientByPhone(rawPhone) {
       const digits = normalizePhone(rawPhone);
       if (digits.length < 7) return null;
+      const waDigits = toWhatsAppPhone(digits);
       const clients = state.clients || {};
-      if (clients[digits]) return { key: digits, ...clients[digits] };
+
+      let match = clients[waDigits] || clients[digits];
       const tail9 = digits.slice(-9);
-      for (const [k, v] of Object.entries(clients)) {
-        if (normalizePhone(k).slice(-9) === tail9) return { key: k, ...v };
+      if (!match) {
+        for (const [k, v] of Object.entries(clients)) {
+          if (normalizePhone(k).slice(-9) === tail9) {
+            match = { key: k, ...v };
+            break;
+          }
+        }
       }
-      return null;
+
+      const fallbackOrder = (state.orders || []).find(o => normalizePhone(o.phone).slice(-9) === tail9 && (o.client || o.name || o.nombre));
+      const resolvedName = (match && (match.name || match.client || match.nombre)) || (fallbackOrder && (fallbackOrder.client || fallbackOrder.name || fallbackOrder.nombre)) || '';
+      const resolvedAddress = (match && (match.address || match.direccion)) || (fallbackOrder && fallbackOrder.address) || '';
+      const resolvedIshuv = (match && match.ishuv) || (fallbackOrder && fallbackOrder.ishuv) || '';
+
+      if (!match && !fallbackOrder) return null;
+      return {
+        key: (match && match.key) || waDigits || digits,
+        name: String(resolvedName).trim(),
+        address: String(resolvedAddress).trim(),
+        ishuv: String(resolvedIshuv).trim()
+      };
     }
 
     function upsertClient({ name, phone, ishuv, address }) {
-      const key = normalizePhone(phone);
+      const key = toWhatsAppPhone(phone);
       if (!key) return;
+      const prev = (state.clients && state.clients[key]) || {};
+      const cleanName = String(name || '').trim() || prev.name || '';
       state.clients[key] = {
-        name: String(name || '').trim(),
+        name: cleanName,
         phone: key,
-        ishuv: String(ishuv || '').trim(),
-        address: String(address || '').trim(),
+        ishuv: String(ishuv || '').trim() || prev.ishuv || '',
+        address: String(address || '').trim() || prev.address || '',
         updatedAt: new Date().toISOString().slice(0, 10)
       };
     }
@@ -407,7 +481,9 @@
       if (match.name) oClient.value = match.name;
       if (match.address) oAddress.value = match.address;
       if (match.ishuv && state.ishuvim.includes(match.ishuv)) oIshuv.value = match.ishuv;
-      if (hint) hint.textContent = t('client_found');
+      if (hint) {
+        hint.textContent = match.name ? t('client_found') : t('client_found_no_name');
+      }
     }
 
     function saveClientManual(e) {
@@ -427,21 +503,30 @@
       const c = state.clients[key];
       if (!c) return;
       showTab('orders_new');
-      oPhone.value = c.phone; oClient.value = c.name; oAddress.value = c.address;
+      oPhone.value = c.phone;
+      oClient.value = c.name || c.client || '';
+      oAddress.value = c.address || '';
       if (c.ishuv && state.ishuvim.includes(c.ishuv)) oIshuv.value = c.ishuv;
       handlePhoneLookup();
     }
 
     function syncClientsFromOrders() {
-      state.orders.forEach(o => upsertClient({ name: o.client, phone: o.phone, ishuv: o.ishuv, address: o.address }));
+      state.orders.forEach(o => upsertClient({ name: o.client || o.name || o.nombre, phone: o.phone, ishuv: o.ishuv, address: o.address }));
       save();
     }
 
     function renderClients() {
-      const q = normalizePhone(clientSearch.value) || String(clientSearch.value || '').toLowerCase().trim();
+      const qRaw = String(clientSearch.value || '').toLowerCase().trim();
+      const qDigits = normalizePhone(qRaw);
       const rows = Object.entries(state.clients || {})
-        .filter(([k, c]) => !q || k.includes(q) || (c.name || '').toLowerCase().includes(q) || (c.ishuv || '').toLowerCase().includes(q))
-        .sort((a, b) => (a[1].name || '').localeCompare(b[1].name || ''));
+        .filter(([k, c]) => {
+          if (!qRaw) return true;
+          const phone = normalizePhone((c && c.phone) || k);
+          const name = String((c && (c.name || c.client || c.nombre)) || '').toLowerCase();
+          const ishuv = String((c && c.ishuv) || '').toLowerCase();
+          return (qDigits && phone.includes(qDigits)) || name.includes(qRaw) || ishuv.includes(qRaw);
+        })
+        .sort((a, b) => ((a[1].name || '')).localeCompare(b[1].name || ''));
 
       clientsTable.innerHTML = rows.map(([k, c]) => `
         <tr class="hover:bg-slate-50">
@@ -464,7 +549,8 @@
         kpi_title: 'Resumen Operativo', kpi_total: 'Total Pedidos', kpi_pending: 'Pendientes', kpi_delivered: 'Entregados', kpi_unpaid: 'Por Cobrar',
         cons_title: 'Consolidado por Ishuv', cons_hint: 'Haz clic en una fila para ver sus pedidos', cons_cylinders: 'Total Balones', cons_breakdown: 'Detalle por Balón',
         new_order_title: 'Registrar Nuevo Pedido', lbl_client: 'Cliente', lbl_phone: 'Celular', lbl_ishuv: 'Ishuv', lbl_date: 'Fecha', lbl_address: 'Dirección', lbl_product: 'Balón de Gas', lbl_qty: 'Cantidad', btn_save_order: 'Guardar Pedido',
-        client_found: 'Cliente guardado — datos autocompletados', clients_title: 'Libreta de Clientes (por celular)', btn_sync_clients: 'Importar desde pedidos', btn_save_client: 'Guardar Cliente', lbl_actions: 'Acciones', btn_use: 'Pedir', confirm_delete_client: '¿Eliminar este cliente de la libreta?', empty_clients: 'Sin clientes guardados.',
+        client_found: 'Cliente guardado — datos autocompletados', client_found_no_name: 'Dirección e Ishuv cargados — escribe el nombre para guardarlo',
+        clients_title: 'Libreta de Clientes (por celular)', btn_sync_clients: 'Importar desde pedidos', btn_save_client: 'Guardar Cliente', lbl_actions: 'Acciones', btn_use: 'Pedir', confirm_delete_client: '¿Eliminar este cliente de la libreta?', empty_clients: 'Sin clientes guardados.',
         lbl_filter_ishuv: 'Filtrar Ishuv', lbl_status: 'Estado', st_pending: 'Pendientes', st_all: 'Todos', st_delivered: 'Entregados', st_unpaid: 'Por Cobrar', btn_clear_filters: 'Limpiar',
         badge_delivered: 'Entregado', badge_pending: 'Pendiente', badge_paid_full: 'Entregado y Pagado',
         btn_mark_delivered: 'Marcar Entregado', btn_paid: '✓ Pagado', btn_unpaid: 'Por Cobrar', btn_pay_req: 'Cobrar Bit/PayBox', btn_delete: 'Borrar',
@@ -474,7 +560,7 @@
         mov_in: 'Entrada', mov_out: 'Salida Entrega', mov_rev: 'Reverso Borrado', empty_mov: 'Sin movimientos.',
         excel_title: 'Carga y Exportación Masiva Excel (.xlsx)', btn_export_excel: 'Descargar Pedidos / Plantilla', btn_import_excel: 'Subir Excel (.xlsx)',
         excel_hint: 'Columnas: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'Pedidos importados: ',
-        cfg_themes_title: 'Temas de Color (10 estilos)', cfg_wa_title: 'Plantilla WhatsApp Cobro (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (separados por coma)', cfg_products_title: 'Productos / Balones (separados por coma)', btn_save: 'Guardar', btn_save_masters: 'Guardar Maestros',
+        cfg_themes_title: 'Temas de Color (10 estilos)', cfg_country_title: 'Código de País para WhatsApp (ej. 972)', cfg_wa_title: 'Plantilla WhatsApp Cobro (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (separados por coma)', cfg_products_title: 'Productos / Balones (separados por coma)', btn_save: 'Guardar', btn_save_masters: 'Guardar Maestros',
         sync_local: 'Local', sync_loading: 'Cargando...', sync_saving: 'Sincronizando...', sync_ok: 'Nube OK', sync_err: 'Error Nube'
       },
       en: {
@@ -482,7 +568,8 @@
         kpi_title: 'Operations Summary', kpi_total: 'Total Orders', kpi_pending: 'Pending', kpi_delivered: 'Delivered', kpi_unpaid: 'Unpaid',
         cons_title: 'Summary by Ishuv', cons_hint: 'Click any row to view its orders', cons_cylinders: 'Total Cylinders', cons_breakdown: 'Breakdown by Type',
         new_order_title: 'Create New Order', lbl_client: 'Customer', lbl_phone: 'Mobile', lbl_ishuv: 'Ishuv', lbl_date: 'Date', lbl_address: 'Address', lbl_product: 'Gas Cylinder', lbl_qty: 'Qty', btn_save_order: 'Save Order',
-        client_found: 'Saved client found — details autofilled', clients_title: 'Client Directory (by mobile)', btn_sync_clients: 'Sync from orders', btn_save_client: 'Save Client', lbl_actions: 'Actions', btn_use: 'Order', confirm_delete_client: 'Delete this client from directory?', empty_clients: 'No saved clients.',
+        client_found: 'Saved client found — details autofilled', client_found_no_name: 'Address & Ishuv loaded — enter name to save',
+        clients_title: 'Client Directory (by mobile)', btn_sync_clients: 'Sync from orders', btn_save_client: 'Save Client', lbl_actions: 'Actions', btn_use: 'Order', confirm_delete_client: 'Delete this client from directory?', empty_clients: 'No saved clients.',
         lbl_filter_ishuv: 'Filter Ishuv', lbl_status: 'Status', st_pending: 'Pending', st_all: 'All', st_delivered: 'Delivered', st_unpaid: 'Unpaid', btn_clear_filters: 'Clear',
         badge_delivered: 'Delivered', badge_pending: 'Pending', badge_paid_full: 'Delivered & Paid',
         btn_mark_delivered: 'Mark Delivered', btn_paid: '✓ Paid', btn_unpaid: 'Unpaid', btn_pay_req: 'Request Bit/PayBox', btn_delete: 'Delete',
@@ -492,7 +579,7 @@
         mov_in: 'Receipt', mov_out: 'Delivery Out', mov_rev: 'Delete Reversal', empty_mov: 'No movements.',
         excel_title: 'Bulk Excel Import / Export (.xlsx)', btn_export_excel: 'Download Orders / Template', btn_import_excel: 'Upload Excel (.xlsx)',
         excel_hint: 'Columns: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'Orders imported: ',
-        cfg_themes_title: 'Color Themes (10 styles)', cfg_wa_title: 'WhatsApp Payment Template (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (comma separated)', cfg_products_title: 'Products / Cylinders (comma separated)', btn_save: 'Save', btn_save_masters: 'Save Master Data',
+        cfg_themes_title: 'Color Themes (10 styles)', cfg_country_title: 'WhatsApp Country Code (e.g. 972)', cfg_wa_title: 'WhatsApp Payment Template (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (comma separated)', cfg_products_title: 'Products / Cylinders (comma separated)', btn_save: 'Save', btn_save_masters: 'Save Master Data',
         sync_local: 'Local', sync_loading: 'Loading...', sync_saving: 'Syncing...', sync_ok: 'Cloud OK', sync_err: 'Cloud Error'
       },
       he: {
@@ -500,7 +587,8 @@
         kpi_title: 'סִכּוּם תִּפְעוּלִי', kpi_total: 'סַךְ הַזְמָנוֹת', kpi_pending: 'מַמְתִּינִים', kpi_delivered: 'נִמְסְרוּ', kpi_unpaid: 'לְתַשְׁלוּם',
         cons_title: 'רִכּוּז לְפִי יִשּׁוּב', cons_hint: 'לְחַץ עַל שׁוּרָה כְּדֵי לִצְפּוֹת בַּהַזְמָנוֹת', cons_cylinders: 'סַךְ בָּלוֹנִים', cons_breakdown: 'פֵּרוּט לְפִי סוּג',
         new_order_title: 'פְּתִיחַת הַזְמָנָה חֲדָשָׁה', lbl_client: 'לָקוֹחַ', lbl_phone: 'נַיָּד', lbl_ishuv: 'יִשּׁוּב', lbl_date: 'תַּאֲרִיךְ', lbl_address: 'כְּתוֹבֶת', lbl_product: 'בָּלוֹן גַּז', lbl_qty: 'כַּמּוּת', btn_save_order: 'שְׁמוֹר הַזְמָנָה',
-        client_found: 'נִמְצָא לָקוֹחַ שָׁמוּר — הַפְּרָטִים הוּשְׁלְמוּ', clients_title: 'סֵפֶר לָקוֹחוֹת (לְפִי נַיָּד)', btn_sync_clients: 'יִבּוּא מֵהַזְמָנוֹת', btn_save_client: 'שְׁמוֹר לָקוֹחַ', lbl_actions: 'פְּעֻלּוֹת', btn_use: 'הַזְמֵן', confirm_delete_client: 'לִמְחוֹק אֶת הַלָּקוֹחַ?', empty_clients: 'אֵין לָקוֹחוֹת שְׁמוּרִים.',
+        client_found: 'נִמְצָא לָקוֹחַ שָׁמוּר — הַפְּרָטִים הוּשְׁלְמוּ', client_found_no_name: 'כְּתוֹבֶת וְיִשּׁוּב נִטְעֲנוּ — הַזֵּן שֵׁם',
+        clients_title: 'סֵפֶר לָקוֹחוֹת (לְפִי נַיָּד)', btn_sync_clients: 'יִבּוּא מֵהַזְמָנוֹת', btn_save_client: 'שְׁמוֹר לָקוֹחַ', lbl_actions: 'פְּעֻלּוֹת', btn_use: 'הַזְמֵן', confirm_delete_client: 'לִמְחוֹק אֶת הַלָּקוֹחַ?', empty_clients: 'אֵין לָקוֹחוֹת שְׁמוּרִים.',
         lbl_filter_ishuv: 'סִנּוּן יִשּׁוּב', lbl_status: 'סְטָטוּס', st_pending: 'מַמְתִּינִים', st_all: 'הַכֹּל', st_delivered: 'נִמְסְרוּ', st_unpaid: 'לְתַשְׁלוּם', btn_clear_filters: 'נַקֵּה',
         badge_delivered: 'נִמְסַר', badge_pending: 'מַמְתִּין', badge_paid_full: 'נִמְסַר וְשֻׁלַּם',
         btn_mark_delivered: 'סַמֵּן כְּנִמְסַר', btn_paid: '✓ שֻׁלַּם', btn_unpaid: 'לְתַשְׁלוּם', btn_pay_req: 'שְׁלַח דְּרִישַׁת Bit/PayBox', btn_delete: 'מְחַק',
@@ -510,7 +598,7 @@
         mov_in: 'כְּנִיסָה', mov_out: 'יְצִיאַת מִשְׁלוֹחַ', mov_rev: 'בִּטּוּל מְחִיקָה', empty_mov: 'אֵין תְּנוּעוֹת.',
         excel_title: 'יִבּוּא וְיִצּוּא אַקְסֶל (.xlsx)', btn_export_excel: 'הוֹרָדַת הַזְמָנוֹת / תַּבְנִית', btn_import_excel: 'הַעֲלָאַת אַקְסֶל (.xlsx)',
         excel_hint: 'עַמּוּדוֹת: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'הַזְמָנוֹת שֶׁיֻּבְּאוּ: ',
-        cfg_themes_title: 'עֶרְכֵי נוֹשָׂא צֶבַע (10 סַגְנוֹנוֹת)', cfg_wa_title: 'תַּבְנִית WhatsApp לְתַשְׁלוּם (Bit / PayBox)', cfg_ishuvim_title: 'יִשּׁוּבִים (מוּפְרָדִים בִּפְסִיק)', cfg_products_title: 'מוּצָרִים / בָּלוֹנִים (מוּפְרָדִים בִּפְסִיק)', btn_save: 'שְׁמוֹר', btn_save_masters: 'שְׁמוֹר נְתוּנִים',
+        cfg_themes_title: 'עֶרְכֵי נוֹשָׂא צֶבַע (10 סַגְנוֹנוֹת)', cfg_country_title: 'קוד מדינה ל-WhatsApp (למשל 972)', cfg_wa_title: 'תַּבְנִית WhatsApp לְתַשְׁלוּם (Bit / PayBox)', cfg_ishuvim_title: 'יִשּׁוּבִים (מוּפְרָדִים בִּפְסִיק)', cfg_products_title: 'מוּצָרִים / בָּלוֹנִים (מוּפְרָדִים בִּפְסִיק)', btn_save: 'שְׁמוֹר', btn_save_masters: 'שְׁמוֹר נְתוּנִים',
         sync_local: 'מְקוֹמִי', sync_loading: 'טוֹעֵן...', sync_saving: 'מְסַנְכְרֵן...', sync_ok: 'עָנָן OK', sync_err: 'שְׁגִיאַת עָנָן'
       }
     };
@@ -569,6 +657,7 @@
     }
 
     function saveConfig() {
+      state.countryCode = normalizePhone(cfgCountryCode.value) || '972';
       state.waTemplate = cfgWaTemplate.value;
       state.ishuvim = cfgIshuvim.value.split(',').map(s => s.trim()).filter(Boolean);
       state.products = cfgProducts.value.split(',').map(s => s.trim()).filter(Boolean);
@@ -587,10 +676,10 @@
     document.getElementById('orderForm').addEventListener('submit', e => {
       e.preventDefault();
       const targetIshuv = oIshuv.value;
-      const phoneClean = normalizePhone(oPhone.value);
+      const phoneWa = toWhatsAppPhone(oPhone.value);
       const order = {
         id: 'ORD-' + Date.now().toString().slice(-5),
-        client: oClient.value.trim(), phone: phoneClean,
+        client: oClient.value.trim(), phone: phoneWa,
         ishuv: targetIshuv, address: oAddress.value.trim(),
         product: oProduct.value, qty: parseInt(oQty.value, 10),
         date: oDate.value, delivered: false, paid: false
@@ -626,10 +715,17 @@
       save();
     }
 
+    function buildWaUrl(rawPhone, text = '') {
+      const waPhone = toWhatsAppPhone(rawPhone);
+      const base = `https://wa.me/${waPhone}`;
+      return text ? `${base}?text=${encodeURIComponent(text)}` : base;
+    }
+
     function sendPayWa(id) {
       const o = state.orders.find(x => x.id === id);
+      if (!o) return;
       const msg = state.waTemplate.replace('{cliente}', o.client).replace('{producto}', o.product).replace('{qty}', o.qty);
-      window.open(`https://wa.me/${o.phone}?text=${encodeURIComponent(msg)}`, '_blank');
+      window.open(buildWaUrl(o.phone, msg), '_blank');
     }
 
     function addStock() {
@@ -657,7 +753,7 @@
         rows.forEach(r => {
           const order = {
             id: 'ORD-' + Math.random().toString().slice(2, 7),
-            client: r.Cliente || 'Sin nombre', phone: normalizePhone(r.Telefono),
+            client: r.Cliente || 'Sin nombre', phone: toWhatsAppPhone(r.Telefono),
             ishuv: r.Ishuv || state.ishuvim[0], address: r.Direccion || '',
             product: r.Producto || state.products[0], qty: parseInt(r.Cantidad || 1, 10),
             date: r.Fecha || new Date().toISOString().slice(0,10), delivered: false, paid: false
@@ -701,12 +797,13 @@
           let cardBg = 'bg-white border-amber-400', badgeCls = 'bg-amber-100 text-amber-800', badgeTxt = t('badge_pending');
           if (o.delivered && o.paid) { cardBg = 'bg-emerald-200 border-emerald-700'; badgeCls = 'bg-emerald-800 text-white'; badgeTxt = t('badge_paid_full'); }
           else if (o.delivered) { cardBg = 'bg-emerald-50 border-emerald-500'; badgeCls = 'bg-emerald-100 text-emerald-800'; badgeTxt = t('badge_delivered'); }
+          const waHref = buildWaUrl(o.phone);
           return `<div class="${cardBg} ios-card p-4 rounded-xl shadow border-s-4 space-y-2">
             <div class="flex justify-between items-center font-bold text-sm gap-2"><span>${o.id} - ${o.client}</span><span class="text-xs px-2 py-0.5 rounded whitespace-nowrap ${badgeCls}">${badgeTxt}</span></div>
-            <div class="text-xs text-slate-700">${o.ishuv} • ${o.address} • ${o.date}</div>
+            <div class="text-xs text-slate-700">${o.ishuv} • ${o.address} • ${o.date} • ${toWhatsAppPhone(o.phone)}</div>
             <div class="text-sm font-semibold">${o.product} × ${o.qty}</div>
             <div class="flex flex-wrap gap-2 pt-2 text-xs">
-              <a href="https://wa.me/${o.phone}" target="_blank" class="ios-press bg-green-600 text-white px-2.5 py-1 rounded">WhatsApp</a>
+              <a href="${waHref}" target="_blank" class="ios-press bg-green-600 text-white px-2.5 py-1 rounded">WhatsApp</a>
               <a href="https://waze.com/ul?q=${encodeURIComponent(o.address + ' ' + o.ishuv)}" target="_blank" class="ios-press bg-sky-500 text-white px-2.5 py-1 rounded">Waze</a>
               ${!o.delivered ? `<button onclick="toggleDelivered('${o.id}')" class="ios-press bg-primary text-white px-2.5 py-1 rounded">${t('btn_mark_delivered')}</button>` : ''}
               <button onclick="togglePaid('${o.id}')" class="ios-press ${o.paid ? 'bg-emerald-700' : 'bg-rose-500'} text-white px-2.5 py-1 rounded">${o.paid ? t('btn_paid') : t('btn_unpaid')}</button>
@@ -738,11 +835,13 @@
       stockTable.innerHTML = state.products.map(p => `<div class="flex justify-between border-b py-1"><span>${p}</span><span class="font-bold">${state.stock[p] || 0}</span></div>`).join('');
       kardexList.innerHTML = state.kardex.map(k => `<div class="border-b py-1">${k.date} | <b>${k.typeKey ? t(k.typeKey) : k.type}</b> (${k.ref}) | ${k.prod}: <b>${k.qty}</b></div>`).join('') || t('empty_mov');
 
+      cfgCountryCode.value = state.countryCode || '972';
       cfgWaTemplate.value = state.waTemplate; cfgIshuvim.value = state.ishuvim.join(', '); cfgProducts.value = state.products.join(', ');
       applyTheme(state.theme, state.themeId);
       renderConsolidated(); renderOrders(); renderClients(); setSyncBadge(cloudStatusKey);
     }
 
+    normalizeExistingData();
     changeLang(curLang);
     loadCloud();
   </script>
