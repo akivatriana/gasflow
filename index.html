@@ -19,7 +19,7 @@
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2">
         <span class="text-xl font-bold tracking-tight">GasFlow</span>
-        <span id="syncStatus" class="text-xs bg-white/20 px-2 py-0.5 rounded">Local</span>
+        <span id="syncStatus" class="text-xs bg-white/20 px-2 py-0.5 rounded">Cargando...</span>
       </div>
       <div class="flex items-center gap-2 text-sm">
         <select id="langSelect" onchange="changeLang(this.value)" class="bg-white/20 text-white border border-white/30 rounded px-2 py-1 outline-none">
@@ -215,6 +215,7 @@
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbxDxi9AmeFdfiGGkJScISITaNePLO-1rqBK2BPFwZrVBzgQvNVr86O6W5G711OJlb6a/exec';
+    let cloudStatusKey = 'sync_loading';
 
     const I18N = {
       es: {
@@ -286,8 +287,9 @@
     let curLang = localStorage.getItem('gasflow_lang') || 'es';
 
     function t(key) { return (I18N[curLang] && I18N[curLang][key]) || I18N.es[key] || key; }
-    function hasCloudApi() { return Boolean(API_URL) && !API_URL.includes('https://script.google.com/macros/s/AKfycbxDxi9AmeFdfiGGkJScISITaNePLO-1rqBK2BPFwZrVBzgQvNVr86O6W5G711OJlb6a/exec'); }
+    function hasCloudApi() { return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(API_URL); }
     function setSyncBadge(key) {
+      cloudStatusKey = key;
       const el = document.getElementById('syncStatus');
       if (el) el.textContent = t(key);
     }
@@ -319,7 +321,7 @@
       }
       setSyncBadge('sync_loading');
       try {
-        const res = await fetch(API_URL);
+        const res = await fetch(API_URL, { cache: 'no-store' });
         const data = await res.json();
         if (data && Array.isArray(data.orders)) {
           state = {
@@ -331,10 +333,10 @@
             products: Array.isArray(data.products) && data.products.length ? data.products : defaultState.products
           };
           localStorage.setItem('gasflow_sd', JSON.stringify(state));
-          renderAll();
           setSyncBadge('sync_ok');
+          renderAll();
         } else {
-          setSyncBadge('sync_local');
+          setSyncBadge('sync_ok');
         }
       } catch (e) {
         console.log('Usando datos locales', e);
@@ -586,7 +588,7 @@
       cfgProducts.value = state.products.join(', ');
       renderConsolidated();
       renderOrders();
-      setSyncBadge(hasCloudApi() ? 'sync_ok' : 'sync_local');
+      setSyncBadge(cloudStatusKey);
     }
 
     changeLang(curLang);
