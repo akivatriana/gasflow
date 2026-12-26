@@ -819,10 +819,24 @@
     }
 
     async function postStateToCloud(payloadState) {
-      const body = JSON.stringify(payloadState);
-      if (body.length > 49000) {
-        throw new Error(`Payload demasiado grande para A1 (${body.length} chars)`);
-      }
+      const compactPayload = {
+        action: 'saveState',
+        orders: Array.isArray(payloadState.orders) ? payloadState.orders : [],
+        clients: payloadState.clients || {},
+        deletedOrderIds: payloadState.deletedOrderIds || {},
+        deletedClientKeys: payloadState.deletedClientKeys || {},
+        countryCode: payloadState.countryCode || '972',
+        theme: payloadState.theme || '#0a6ed1',
+        themeId: payloadState.themeId || 'ocean',
+        stock: payloadState.stock || {},
+        vehicleStock: payloadState.vehicleStock || {},
+        kardex: Array.isArray(payloadState.kardex) ? payloadState.kardex.slice(0, 120) : [],
+        ishuvim: Array.isArray(payloadState.ishuvim) ? payloadState.ishuvim : [],
+        products: Array.isArray(payloadState.products) ? payloadState.products : [],
+        waTemplate: payloadState.waTemplate || '',
+        updatedAt: Date.now()
+      };
+      const body = JSON.stringify(compactPayload);
       try {
         const res = await fetch(API_URL, {
           method: 'POST',
@@ -830,7 +844,7 @@
           body
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        pushLog('INFO', 'postStateToCloud', `POST confirmado (${payloadState.orders.length} pedidos)`);
+        pushLog('INFO', 'postStateToCloud', `POST confirmado (${compactPayload.orders.length} pedidos, ${body.length} bytes)`);
         return true;
       } catch (_) {
         await fetch(API_URL, {
@@ -839,7 +853,7 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body
         });
-        pushLog('WARN', 'postStateToCloud', `POST enviado en modo no-cors (${payloadState.orders.length} pedidos)`);
+        pushLog('WARN', 'postStateToCloud', `POST enviado en modo no-cors (${compactPayload.orders.length} pedidos)`);
         return true;
       }
     }
@@ -956,7 +970,7 @@
     function normalizeExistingData() {
       ensureVehicleStock();
       const nextClients = {}, entries = Object.entries(state.clients || {}).map(([k, c]) => ({ k, c }));
-      entries.sort((a, b) => String((a.c && a.c.updatedAt) || '').localeCompare(String((b.c && a.c.updatedAt) || '')));
+      entries.sort((a, b) => String((a.c && a.c.updatedAt) || '').localeCompare(String((b.c && b.c.updatedAt) || '')));
       entries.forEach(({ k, c }) => { const localPhone = toLocalPhone((c && c.phone) || k); if (!localPhone) return; const prev = nextClients[localPhone] || {}; nextClients[localPhone] = { name: extractClientName(c) || prev.name || findLatestOrderNameForPhone(localPhone), phone: localPhone, ishuv: String((c && c.ishuv) || '').trim() || prev.ishuv || '', address: String((c && (c.address || c.direccion)) || '').trim() || prev.address || '', updatedAt: (c && c.updatedAt) || new Date().toISOString().slice(0, 10) }; });
       state.clients = nextClients;
       (state.orders || []).forEach(o => { const localPhone = toLocalPhone(o.phone); if (localPhone) o.phone = localPhone; o.client = extractClientName(o); o.items = normalizeOrderItems(o); o.qty = o.items.reduce((s, it) => s + it.qty, 0); o.product = o.items.map(it => `${it.product} ×${it.qty}`).join(', '); if (!o.updatedAt) o.updatedAt = Date.now(); });
