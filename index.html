@@ -40,16 +40,9 @@
       transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 170ms ease, border-color 170ms ease;
       -webkit-tap-highlight-color: transparent;
     }
-    .ios-card:hover {
-      box-shadow: 0 14px 28px -14px rgba(15, 23, 42, 0.18);
-    }
-    .ios-card:active {
-      transform: scale(0.985) translateY(1px);
-    }
-    .tab-btn {
-      position: relative;
-      color: rgba(255, 255, 255, 0.85);
-    }
+    .ios-card:hover { box-shadow: 0 14px 28px -14px rgba(15, 23, 42, 0.18); }
+    .ios-card:active { transform: scale(0.985) translateY(1px); }
+    .tab-btn { position: relative; color: rgba(255, 255, 255, 0.85); }
     .tab-btn.is-active {
       background-color: #ffffff;
       color: #0f172a;
@@ -95,7 +88,6 @@
   <header class="bg-primary text-white shadow-lg sticky top-0 z-30 border-b border-white/15">
     <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
       <div class="flex items-center justify-between sm:justify-start gap-2.5 min-w-0 w-full sm:w-auto">
-        <!-- Logo תנחום גז -->
         <div class="bg-white rounded-2xl px-3 py-1.5 shadow-sm flex items-center border border-white/60 min-w-0 max-w-[235px] sm:max-w-[270px] shrink-0">
           <svg viewBox="0 0 260 64" direction="ltr" preserveAspectRatio="xMidYMid meet" class="h-8 sm:h-10 w-full block" aria-label="תנחום גז">
             <path d="M36 7 A25 25 0 1 0 54 48 A21 21 0 1 1 36 11 Z" fill="#0b1f3a" />
@@ -106,7 +98,10 @@
             <line x1="208" y1="49" x2="252" y2="49" stroke="#1d63dc" stroke-width="2" />
           </svg>
         </div>
-        <span id="syncStatus" class="text-[11px] sm:text-xs bg-black/20 backdrop-blur px-2.5 py-1 rounded-full font-medium whitespace-nowrap shrink-0">Cargando...</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="syncStatus" class="text-[11px] sm:text-xs bg-black/20 backdrop-blur px-2.5 py-1 rounded-full font-medium whitespace-nowrap">Cargando...</span>
+          <button type="button" onclick="manualCloudSync()" title="Sincronizar ahora" class="ios-press bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap">↻</button>
+        </div>
       </div>
 
       <div class="flex items-center justify-end gap-1.5 sm:gap-2 text-xs sm:text-sm shrink-0">
@@ -118,7 +113,6 @@
         <input type="color" id="themeColor" value="#0a6ed1" onchange="setTheme(this.value, 'custom')" title="Theme" class="ios-press w-8 h-8 rounded-xl cursor-pointer border border-white/30 bg-white/15 p-0.5" />
       </div>
     </div>
-    <!-- Nav -->
     <nav class="bg-slate-950/15 backdrop-blur border-t border-white/10">
       <div class="max-w-7xl mx-auto px-3 sm:px-5 py-1.5 flex gap-1.5 text-xs sm:text-sm overflow-x-auto no-scrollbar">
         <button data-tab="dashboard" onclick="showTab('dashboard')" class="tab-btn ios-press is-active px-3.5 py-1.5 font-semibold whitespace-nowrap rounded-xl" data-i18n="nav_dash"></button>
@@ -143,7 +137,6 @@
         <span class="text-xs font-bold surface-card px-3.5 py-1.5 rounded-full text-slate-700">תנחום גז</span>
       </div>
 
-      <!-- Barra de rango temporal tipo ERP -->
       <div class="surface-card rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           <button type="button" data-range="all" onclick="setPanelRange('all')" class="range-btn ios-press is-active px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold whitespace-nowrap" data-i18n="rng_all"></button>
@@ -165,7 +158,6 @@
         </div>
       </div>
 
-      <!-- KPIs reorganizados: Operación + Cobranza -->
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         <button onclick="goToOrdersFromPanel('all')" class="ios-card surface-card text-start p-4 rounded-2xl border-s-4 border-primary">
           <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500" data-i18n="kpi_total"></div>
@@ -444,7 +436,9 @@
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbxDxi9AmeFdfiGGkJScISITaNePLO-1rqBK2BPFwZrVBzgQvNVr86O6W5G711OJlb6a/exec';
+    const PENDING_SYNC_KEY = 'gasflow_pending_sync';
     let cloudStatusKey = 'sync_loading';
+    let isSyncingCloud = false;
 
     let panelRange = 'all';
     let panelFrom = '';
@@ -474,6 +468,8 @@
     const defaultState = {
       orders: [],
       clients: {},
+      deletedOrderIds: {},
+      deletedClientKeys: {},
       countryCode: '972',
       theme: '#0a6ed1',
       themeId: 'ocean',
@@ -486,6 +482,8 @@
 
     let state = JSON.parse(localStorage.getItem('gasflow_sd')) || defaultState;
     state.clients = state.clients || {};
+    state.deletedOrderIds = state.deletedOrderIds || {};
+    state.deletedClientKeys = state.deletedClientKeys || {};
     state.countryCode = normalizePhone(state.countryCode) || '972';
     state.theme = state.theme || localStorage.getItem('gasflow_theme') || '#0a6ed1';
     state.themeId = state.themeId || 'ocean';
@@ -498,12 +496,198 @@
       if (el) el.textContent = t(key);
     }
 
+    function mergeOrders(localOrders = [], remoteOrders = [], deletedMap = {}) {
+      const map = new Map();
+      const put = (o) => {
+        if (!o || !o.id) return;
+        const delTs = Number(deletedMap[o.id] || 0);
+        const updTs = Number(o.updatedAt || 0);
+        if (delTs && delTs >= updTs) return;
+        const prev = map.get(o.id);
+        if (!prev) {
+          map.set(o.id, { ...o, updatedAt: updTs || 1 });
+          return;
+        }
+        const prevTs = Number(prev.updatedAt || 0);
+        if (updTs > prevTs) {
+          map.set(o.id, { ...prev, ...o, updatedAt: updTs });
+        } else {
+          // Si alguno tiene entregado/pagado más avanzado sin timestamp, conservar el más avanzado
+          map.set(o.id, {
+            ...o,
+            ...prev,
+            delivered: Boolean(prev.delivered || o.delivered),
+            paid: Boolean(prev.paid || o.paid),
+            updatedAt: Math.max(prevTs, updTs)
+          });
+        }
+      };
+      remoteOrders.forEach(put);
+      localOrders.forEach(put);
+      return [...map.values()].sort((a, b) => String(b.id || '').localeCompare(String(a.id || '')));
+    }
+
+    function mergeClients(localClients = {}, remoteClients = {}, deletedMap = {}) {
+      const out = {};
+      const sources = [remoteClients || {}, localClients || {}];
+      sources.forEach(src => {
+        Object.entries(src).forEach(([k, c]) => {
+          const key = toLocalPhone((c && c.phone) || k) || k;
+          if (!key) return;
+          const delTs = Number(deletedMap[key] || 0);
+          const prev = out[key] || {};
+          const merged = {
+            ...prev,
+            ...c,
+            phone: key,
+            name: extractClientName(c) || extractClientName(prev),
+            address: String((c && (c.address || c.direccion)) || '').trim() || String(prev.address || '').trim(),
+            ishuv: String((c && c.ishuv) || '').trim() || String(prev.ishuv || '').trim(),
+            updatedAt: String((c && c.updatedAt) || prev.updatedAt || new Date().toISOString())
+          };
+          const updMs = Date.parse(merged.updatedAt) || 0;
+          if (delTs && delTs > updMs) return;
+          out[key] = merged;
+        });
+      });
+      return out;
+    }
+
+    function mergeKardex(localK = [], remoteK = []) {
+      const seen = new Set();
+      const out = [];
+      [...localK, ...remoteK].forEach(k => {
+        if (!k) return;
+        const sig = `${k.date}|${k.typeKey || k.type}|${k.ref}|${k.prod}|${k.qty}`;
+        if (seen.has(sig)) return;
+        seen.add(sig);
+        out.push(k);
+      });
+      return out.slice(0, 300);
+    }
+
+    async function fetchRemoteState() {
+      const res = await fetch(API_URL, { cache: 'no-store' });
+      const data = await res.json();
+      return (data && Array.isArray(data.orders)) ? data : null;
+    }
+
+    async function postStateToCloud(payloadState) {
+      await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify(payloadState)
+      });
+    }
+
+    async function syncCloudSafe(forcePullFirst = true) {
+      if (!hasCloudApi()) { setSyncBadge('sync_local'); return; }
+      if (isSyncingCloud) {
+        localStorage.setItem(PENDING_SYNC_KEY, '1');
+        return;
+      }
+      isSyncingCloud = true;
+      setSyncBadge('sync_saving');
+      try {
+        let mergedState = { ...state };
+        if (forcePullFirst) {
+          try {
+            const remote = await fetchRemoteState();
+            if (remote) {
+              const delOrders = { ...(remote.deletedOrderIds || {}), ...(state.deletedOrderIds || {}) };
+              const delClients = { ...(remote.deletedClientKeys || {}), ...(state.deletedClientKeys || {}) };
+              mergedState = {
+                ...defaultState,
+                ...remote,
+                ...state,
+                deletedOrderIds: delOrders,
+                deletedClientKeys: delClients,
+                orders: mergeOrders(state.orders, remote.orders, delOrders),
+                clients: mergeClients(state.clients, remote.clients, delClients),
+                kardex: mergeKardex(state.kardex, remote.kardex),
+                stock: { ...(remote.stock || {}), ...(state.stock || {}) }
+              };
+              state = mergedState;
+              normalizeExistingData();
+              localStorage.setItem('gasflow_sd', JSON.stringify(state));
+            }
+          } catch (_) {}
+        }
+        await postStateToCloud(state);
+        localStorage.removeItem(PENDING_SYNC_KEY);
+        setSyncBadge('sync_ok');
+      } catch (err) {
+        console.log('Error sync cloud:', err);
+        localStorage.setItem(PENDING_SYNC_KEY, '1');
+        setSyncBadge('sync_err');
+      } finally {
+        isSyncingCloud = false;
+        if (localStorage.getItem(PENDING_SYNC_KEY) === '1') {
+          localStorage.removeItem(PENDING_SYNC_KEY);
+          setTimeout(() => syncCloudSafe(true), 1200);
+        }
+      }
+    }
+
+    function syncCloudSilent() { syncCloudSafe(true); }
+    function manualCloudSync() { loadCloud(true); }
+
+    function save() {
+      normalizeExistingData();
+      localStorage.setItem('gasflow_sd', JSON.stringify(state));
+      localStorage.setItem('gasflow_theme', state.theme);
+      renderAll();
+      syncCloudSilent();
+    }
+
+    async function loadCloud(pushPendingIfAny = false) {
+      if (!hasCloudApi()) { setSyncBadge('sync_local'); return; }
+      if (isSyncingCloud) return;
+      setSyncBadge('sync_loading');
+      try {
+        const data = await fetchRemoteState();
+        if (data) {
+          const delOrders = { ...(data.deletedOrderIds || {}), ...(state.deletedOrderIds || {}) };
+          const delClients = { ...(data.deletedClientKeys || {}), ...(state.deletedClientKeys || {}) };
+          const mergedOrders = mergeOrders(state.orders, data.orders, delOrders);
+          const mergedClients = mergeClients(state.clients, data.clients, delClients);
+
+          state = {
+            ...defaultState,
+            ...data,
+            orders: mergedOrders,
+            clients: mergedClients,
+            deletedOrderIds: delOrders,
+            deletedClientKeys: delClients,
+            countryCode: normalizePhone(data.countryCode || state.countryCode) || '972',
+            theme: state.theme || data.theme || '#0a6ed1',
+            themeId: state.themeId || data.themeId || 'ocean',
+            stock: { ...defaultState.stock, ...(data.stock || {}), ...(state.stock || {}) },
+            kardex: mergeKardex(state.kardex, data.kardex),
+            ishuvim: Array.isArray(data.ishuvim) && data.ishuvim.length ? data.ishuvim : defaultState.ishuvim,
+            products: Array.isArray(data.products) && data.products.length ? data.products : defaultState.products
+          };
+          normalizeExistingData();
+          localStorage.setItem('gasflow_sd', JSON.stringify(state));
+          applyTheme(state.theme, state.themeId);
+          setSyncBadge('sync_ok');
+          renderAll();
+
+          if (pushPendingIfAny || localStorage.getItem(PENDING_SYNC_KEY) === '1' || data.orders.length < state.orders.length) {
+            syncCloudSafe(false);
+          }
+        } else {
+          setSyncBadge('sync_ok');
+        }
+      } catch (e) {
+        console.log('Usando datos locales', e);
+        setSyncBadge('sync_err');
+      }
+    }
+
     function toIsoDate(d) {
       const dt = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-      const y = dt.getFullYear();
-      const m = String(dt.getMonth() + 1).padStart(2, '0');
-      const day = String(dt.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
     }
 
     function getRangeBounds(range) {
@@ -511,50 +695,32 @@
       const todayStr = toIsoDate(now);
       if (range === 'today') return { from: todayStr, to: todayStr };
       if (range === 'week') {
-        const day = now.getDay();
-        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day);
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
         return { from: toIsoDate(start), to: todayStr };
       }
-      if (range === 'month') {
-        const start = new Date(now.getFullYear(), now.getMonth(), 1);
-        return { from: toIsoDate(start), to: todayStr };
-      }
-      if (range === 'year') {
-        const start = new Date(now.getFullYear(), 0, 1);
-        return { from: toIsoDate(start), to: todayStr };
-      }
+      if (range === 'month') return { from: toIsoDate(new Date(now.getFullYear(), now.getMonth(), 1)), to: todayStr };
+      if (range === 'year') return { from: toIsoDate(new Date(now.getFullYear(), 0, 1)), to: todayStr };
       return { from: '', to: '' };
     }
 
     function setPanelRange(range) {
       panelRange = range;
       const b = getRangeBounds(range);
-      panelFrom = b.from;
-      panelTo = b.to;
-      pDateFrom.value = panelFrom;
-      pDateTo.value = panelTo;
-      updateRangeButtons();
-      renderKpisAndStock();
-      renderConsolidated();
+      panelFrom = b.from; panelTo = b.to;
+      pDateFrom.value = panelFrom; pDateTo.value = panelTo;
+      updateRangeButtons(); renderKpisAndStock(); renderConsolidated();
     }
 
     function setCustomPanelRange() {
       panelRange = 'custom';
-      panelFrom = pDateFrom.value || '';
-      panelTo = pDateTo.value || '';
-      updateRangeButtons();
-      renderKpisAndStock();
-      renderConsolidated();
+      panelFrom = pDateFrom.value || ''; panelTo = pDateTo.value || '';
+      updateRangeButtons(); renderKpisAndStock(); renderConsolidated();
     }
 
-    function resetPanelRange() {
-      setPanelRange('all');
-    }
+    function resetPanelRange() { setPanelRange('all'); }
 
     function updateRangeButtons() {
-      document.querySelectorAll('.range-btn').forEach(btn => {
-        btn.classList.toggle('is-active', btn.dataset.range === panelRange);
-      });
+      document.querySelectorAll('.range-btn').forEach(btn => btn.classList.toggle('is-active', btn.dataset.range === panelRange));
       const lbl = document.getElementById('panelRangeLabel');
       if (!lbl) return;
       if (panelRange === 'all') lbl.textContent = t('rng_desc_all');
@@ -574,11 +740,9 @@
     }
 
     function goToOrdersFromPanel(status) {
-      fStatus.value = status;
-      fIshuv.value = '';
+      fStatus.value = status; fIshuv.value = '';
       fDate.value = (panelRange === 'today' && panelFrom) ? panelFrom : '';
-      showTab('dispatch');
-      renderOrders();
+      showTab('dispatch'); renderOrders();
     }
 
     function extractClientName(obj) {
@@ -612,9 +776,8 @@
         const localPhone = toLocalPhone((c && c.phone) || k);
         if (!localPhone) return;
         const prev = nextClients[localPhone] || {};
-        const name = extractClientName(c) || prev.name || findLatestOrderNameForPhone(localPhone);
         nextClients[localPhone] = {
-          name,
+          name: extractClientName(c) || prev.name || findLatestOrderNameForPhone(localPhone),
           phone: localPhone,
           ishuv: String((c && c.ishuv) || '').trim() || prev.ishuv || '',
           address: String((c && (c.address || c.direccion)) || '').trim() || prev.address || '',
@@ -630,69 +793,11 @@
         o.items = normalizeOrderItems(o);
         o.qty = o.items.reduce((s, it) => s + it.qty, 0);
         o.product = o.items.map(it => `${it.product} ×${it.qty}`).join(', ');
+        if (!o.updatedAt) o.updatedAt = Date.now();
       });
     }
 
-    function syncCloudSilent() {
-      if (!hasCloudApi()) { setSyncBadge('sync_local'); return; }
-      setSyncBadge('sync_saving');
-      fetch(API_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(state) })
-        .then(() => setSyncBadge('sync_ok'))
-        .catch(err => { console.log('Error sync cloud:', err); setSyncBadge('sync_err'); });
-    }
-
-    function save() {
-      normalizeExistingData();
-      localStorage.setItem('gasflow_sd', JSON.stringify(state));
-      localStorage.setItem('gasflow_theme', state.theme);
-      renderAll();
-      syncCloudSilent();
-    }
-
-    async function loadCloud() {
-      if (!hasCloudApi()) { setSyncBadge('sync_local'); return; }
-      setSyncBadge('sync_loading');
-      try {
-        const res = await fetch(API_URL, { cache: 'no-store' });
-        const data = await res.json();
-        if (data && Array.isArray(data.orders)) {
-          const mergedClients = { ...(state.clients || {}) };
-          if (data.clients && typeof data.clients === 'object') {
-            Object.entries(data.clients).forEach(([k, c]) => {
-              const localKey = toLocalPhone((c && c.phone) || k) || k;
-              const prev = mergedClients[localKey] || {};
-              const name = extractClientName(c) || extractClientName(prev);
-              mergedClients[localKey] = { ...prev, ...c, phone: localKey, name };
-            });
-          }
-          state = {
-            ...defaultState,
-            ...data,
-            clients: mergedClients,
-            countryCode: normalizePhone(data.countryCode || state.countryCode) || '972',
-            theme: data.theme || state.theme || '#0a6ed1',
-            themeId: data.themeId || state.themeId || 'ocean',
-            stock: { ...defaultState.stock, ...(data.stock || {}) },
-            kardex: Array.isArray(data.kardex) ? data.kardex : [],
-            ishuvim: Array.isArray(data.ishuvim) && data.ishuvim.length ? data.ishuvim : defaultState.ishuvim,
-            products: Array.isArray(data.products) && data.products.length ? data.products : defaultState.products
-          };
-          normalizeExistingData();
-          localStorage.setItem('gasflow_sd', JSON.stringify(state));
-          applyTheme(state.theme, state.themeId);
-          setSyncBadge('sync_ok');
-          renderAll();
-        } else {
-          setSyncBadge('sync_ok');
-        }
-      } catch (e) {
-        console.log('Usando datos locales', e);
-        setSyncBadge('sync_err');
-      }
-    }
-
     function normalizePhone(raw) { return String(raw || '').replace(/\D/g, ''); }
-
     function toLocalPhone(raw) {
       let digits = normalizePhone(raw);
       if (!digits) return '';
@@ -701,7 +806,6 @@
       else if (digits.startsWith('972')) digits = '0' + digits.slice(3);
       return digits;
     }
-
     function toWhatsAppPhone(raw, cc = state.countryCode || '972') {
       const local = toLocalPhone(raw);
       const code = normalizePhone(cc) || '972';
@@ -715,7 +819,6 @@
       if (digits.length < 7) return null;
       const localDigits = toLocalPhone(digits);
       const clients = state.clients || {};
-
       let match = clients[localDigits] || clients[digits];
       const tail9 = digits.slice(-9);
       if (!match) {
@@ -726,7 +829,6 @@
       const orderName = findLatestOrderNameForPhone(localDigits || digits);
       const resolvedName = extractClientName(match) || orderName;
       if (!match && !orderName) return null;
-
       return {
         key: (match && match.key) || localDigits || digits,
         name: resolvedName,
@@ -738,10 +840,10 @@
     function upsertClient({ name, phone, ishuv, address }) {
       const key = toLocalPhone(phone);
       if (!key) return;
+      delete state.deletedClientKeys[key];
       const prev = state.clients[key] || {};
-      const cleanName = String(name || '').trim() || extractClientName(prev) || findLatestOrderNameForPhone(key);
       state.clients[key] = {
-        name: cleanName,
+        name: String(name || '').trim() || extractClientName(prev) || findLatestOrderNameForPhone(key),
         phone: key,
         ishuv: String(ishuv || '').trim() || prev.ishuv || '',
         address: String(address || '').trim() || prev.address || '',
@@ -762,13 +864,11 @@
     function saveClientManual(e) {
       e.preventDefault();
       upsertClient({ phone: cPhone.value, name: cName.value, ishuv: cIshuv.value, address: cAddress.value });
-      e.target.reset();
-      save();
+      e.target.reset(); save();
     }
 
     function editClient(key) {
-      const c = state.clients[key];
-      if (!c) return;
+      const c = state.clients[key]; if (!c) return;
       const nextName = prompt(t('prompt_edit_name'), extractClientName(c));
       if (nextName === null) return;
       upsertClient({ phone: key, name: nextName, ishuv: c.ishuv, address: c.address });
@@ -778,106 +878,53 @@
     function deleteClient(key) {
       if (!confirm(t('confirm_delete_client'))) return;
       delete state.clients[key];
+      state.deletedClientKeys[key] = Date.now();
       selectedClientKeys.delete(key);
       save();
     }
 
-    function toggleClientSelectMode() {
-      clientSelectMode = !clientSelectMode;
-      if (!clientSelectMode) selectedClientKeys.clear();
-      renderClients();
-    }
-
-    function toggleClientCheckbox(key, checked) {
-      if (checked) selectedClientKeys.add(key);
-      else selectedClientKeys.delete(key);
-      updateClientSelectionBar();
-    }
-
-    function toggleSelectAllClients(checked) {
-      selectedClientKeys.clear();
-      if (checked) getFilteredClients().forEach(([k]) => selectedClientKeys.add(k));
-      renderClients();
-    }
-
+    function toggleClientSelectMode() { clientSelectMode = !clientSelectMode; if (!clientSelectMode) selectedClientKeys.clear(); renderClients(); }
+    function toggleClientCheckbox(key, checked) { if (checked) selectedClientKeys.add(key); else selectedClientKeys.delete(key); updateClientSelectionBar(); }
+    function toggleSelectAllClients(checked) { selectedClientKeys.clear(); if (checked) getFilteredClients().forEach(([k]) => selectedClientKeys.add(k)); renderClients(); }
     function updateClientSelectionBar() {
-      const btnSel = document.getElementById('btnSelectClients');
-      const btnDel = document.getElementById('btnDeleteSelectedClients');
-      const thSel = document.getElementById('thClientSelect');
+      const btnSel = document.getElementById('btnSelectClients'), btnDel = document.getElementById('btnDeleteSelectedClients'), thSel = document.getElementById('thClientSelect');
       if (thSel) thSel.classList.toggle('hidden', !clientSelectMode);
       if (btnSel) btnSel.textContent = clientSelectMode ? t('btn_cancel_select') : t('btn_select');
-      if (btnDel) {
-        btnDel.classList.toggle('hidden', !clientSelectMode || selectedClientKeys.size === 0);
-        btnDel.textContent = `${t('btn_delete_selected')} (${selectedClientKeys.size})`;
-      }
+      if (btnDel) { btnDel.classList.toggle('hidden', !clientSelectMode || selectedClientKeys.size === 0); btnDel.textContent = `${t('btn_delete_selected')} (${selectedClientKeys.size})`; }
     }
-
     function deleteSelectedClients() {
-      if (!selectedClientKeys.size) return;
-      if (!confirm(t('confirm_delete_selected').replace('{n}', selectedClientKeys.size))) return;
-      selectedClientKeys.forEach(k => delete state.clients[k]);
-      selectedClientKeys.clear();
-      clientSelectMode = false;
-      save();
+      if (!selectedClientKeys.size || !confirm(t('confirm_delete_selected').replace('{n}', selectedClientKeys.size))) return;
+      const now = Date.now();
+      selectedClientKeys.forEach(k => { delete state.clients[k]; state.deletedClientKeys[k] = now; });
+      selectedClientKeys.clear(); clientSelectMode = false; save();
     }
-
     function useClientInOrder(key) {
-      const c = state.clients[key];
-      if (!c) return;
+      const c = state.clients[key]; if (!c) return;
       showTab('orders_new');
-      oPhone.value = toLocalPhone(c.phone);
-      oClient.value = extractClientName(c);
-      oAddress.value = c.address || '';
+      oPhone.value = toLocalPhone(c.phone); oClient.value = extractClientName(c); oAddress.value = c.address || '';
       if (c.ishuv && state.ishuvim.includes(c.ishuv)) oIshuv.value = c.ishuv;
       handlePhoneLookup();
     }
-
     function syncClientsFromOrders() {
       const ordered = [...state.orders].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
       ordered.forEach(o => upsertClient({ name: extractClientName(o), phone: o.phone, ishuv: o.ishuv, address: o.address }));
       save();
     }
-
     function getFilteredClients() {
-      const qRaw = String(clientSearch.value || '').toLowerCase().trim();
-      const qDigits = normalizePhone(qRaw);
-      return Object.entries(state.clients || {})
-        .filter(([k, c]) => {
-          if (!qRaw) return true;
-          const phone = normalizePhone((c && c.phone) || k);
-          const name = extractClientName(c).toLowerCase();
-          const ishuv = String((c && c.ishuv) || '').toLowerCase();
-          return (qDigits && phone.includes(qDigits)) || name.includes(qRaw) || ishuv.includes(qRaw);
-        })
-        .sort((a, b) => extractClientName(a[1]).localeCompare(extractClientName(b[1])));
+      const qRaw = String(clientSearch.value || '').toLowerCase().trim(), qDigits = normalizePhone(qRaw);
+      return Object.entries(state.clients || {}).filter(([k, c]) => {
+        if (!qRaw) return true;
+        const phone = normalizePhone((c && c.phone) || k), name = extractClientName(c).toLowerCase(), ishuv = String((c && c.ishuv) || '').toLowerCase();
+        return (qDigits && phone.includes(qDigits)) || name.includes(qRaw) || ishuv.includes(qRaw);
+      }).sort((a, b) => extractClientName(a[1]).localeCompare(extractClientName(b[1])));
     }
-
     function renderClients() {
       updateClientSelectionBar();
-      const rows = getFilteredClients();
-      const allChk = document.getElementById('selectAllClients');
+      const rows = getFilteredClients(), allChk = document.getElementById('selectAllClients');
       if (allChk) allChk.checked = rows.length > 0 && rows.every(([k]) => selectedClientKeys.has(k));
-
       clientsTable.innerHTML = rows.map(([k, c]) => {
-        const checked = selectedClientKeys.has(k) ? 'checked' : '';
-        const name = extractClientName(c);
-        const phone = toLocalPhone(c.phone || k);
-        return `
-          <tr class="hover:bg-slate-50/80">
-            <td class="${clientSelectMode ? '' : 'hidden'} px-3 py-2.5 text-center">
-              <input type="checkbox" ${checked} onchange="toggleClientCheckbox('${k}', this.checked)" />
-            </td>
-            <td class="px-4 py-2.5 font-mono text-xs whitespace-nowrap">${phone}</td>
-            <td class="px-4 py-2.5 font-semibold text-slate-900">${name || `<span class="text-amber-600 text-xs">${t('missing_name')}</span>`}</td>
-            <td class="px-4 py-2.5 whitespace-nowrap">${c.ishuv || ''}</td>
-            <td class="px-4 py-2.5">${c.address || ''}</td>
-            <td class="px-4 py-2.5 text-end space-x-1 whitespace-nowrap">
-              <button onclick="editClient('${k}')" class="ios-press bg-slate-200 text-slate-800 px-2.5 py-1 rounded-lg text-xs font-semibold">${t('btn_edit')}</button>
-              <button onclick="useClientInOrder('${k}')" class="ios-press bg-primary text-white px-2.5 py-1 rounded-lg text-xs font-semibold">${t('btn_use')}</button>
-              <button onclick="deleteClient('${k}')" class="ios-press bg-rose-600 text-white px-2.5 py-1 rounded-lg text-xs font-semibold">${t('btn_delete')}</button>
-            </td>
-          </tr>
-        `;
+        const checked = selectedClientKeys.has(k) ? 'checked' : '', name = extractClientName(c), phone = toLocalPhone(c.phone || k);
+        return `<tr class="hover:bg-slate-50/80"><td class="${clientSelectMode ? '' : 'hidden'} px-3 py-2.5 text-center"><input type="checkbox" ${checked} onchange="toggleClientCheckbox('${k}', this.checked)" /></td><td class="px-4 py-2.5 font-mono text-xs whitespace-nowrap">${phone}</td><td class="px-4 py-2.5 font-semibold text-slate-900">${name || `<span class="text-amber-600 text-xs">${t('missing_name')}</span>`}</td><td class="px-4 py-2.5 whitespace-nowrap">${c.ishuv || ''}</td><td class="px-4 py-2.5">${c.address || ''}</td><td class="px-4 py-2.5 text-end space-x-1 whitespace-nowrap"><button onclick="editClient('${k}')" class="ios-press bg-slate-200 text-slate-800 px-2.5 py-1 rounded-lg text-xs font-semibold">${t('btn_edit')}</button><button onclick="useClientInOrder('${k}')" class="ios-press bg-primary text-white px-2.5 py-1 rounded-lg text-xs font-semibold">${t('btn_use')}</button><button onclick="deleteClient('${k}')" class="ios-press bg-rose-600 text-white px-2.5 py-1 rounded-lg text-xs font-semibold">${t('btn_delete')}</button></td></tr>`;
       }).join('') || `<tr><td colspan="${clientSelectMode ? 6 : 5}" class="px-4 py-6 text-center text-slate-400">${t('empty_clients')}</td></tr>`;
     }
 
@@ -904,7 +951,7 @@
         excel_title: 'Carga y Exportación Masiva Excel (.xlsx)', btn_export_excel: 'Descargar Pedidos / Plantilla', btn_import_excel: 'Subir Excel (.xlsx)',
         excel_hint: 'Columnas: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'Pedidos importados: ',
         cfg_themes_title: 'Temas de Color (10 estilos)', cfg_country_title: 'Código de País para WhatsApp (ej. 972)', cfg_wa_title: 'Plantilla WhatsApp Cobro (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (separados por coma)', cfg_products_title: 'Productos / Balones (separados por coma)', btn_save: 'Guardar', btn_save_masters: 'Guardar Maestros',
-        sync_local: 'Local', sync_loading: 'Cargando...', sync_saving: 'Sincronizando...', sync_ok: 'Nube OK', sync_err: 'Error Nube'
+        sync_local: 'Local', sync_loading: 'Cargando...', sync_saving: 'Sincronizando...', sync_ok: 'Nube OK', sync_err: 'Pendiente Nube'
       },
       en: {
         dir: 'ltr', nav_dash: 'Dashboard', nav_new: 'New Order', nav_dispatch: 'Dispatch', nav_clients: 'Clients', nav_inv: 'Inventory', nav_excel: 'Excel', nav_cfg: 'Settings',
@@ -928,7 +975,7 @@
         excel_title: 'Bulk Excel Import / Export (.xlsx)', btn_export_excel: 'Download Orders / Template', btn_import_excel: 'Upload Excel (.xlsx)',
         excel_hint: 'Columns: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'Orders imported: ',
         cfg_themes_title: 'Color Themes (10 styles)', cfg_country_title: 'WhatsApp Country Code (e.g. 972)', cfg_wa_title: 'WhatsApp Payment Template (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (comma separated)', cfg_products_title: 'Products / Cylinders (comma separated)', btn_save: 'Save', btn_save_masters: 'Save Master Data',
-        sync_local: 'Local', sync_loading: 'Loading...', sync_saving: 'Syncing...', sync_ok: 'Cloud OK', sync_err: 'Cloud Error'
+        sync_local: 'Local', sync_loading: 'Loading...', sync_saving: 'Syncing...', sync_ok: 'Cloud OK', sync_err: 'Queued'
       },
       he: {
         dir: 'rtl', nav_dash: 'לוּחַ בַּקָּרָה', nav_new: 'הַזְמָנָה חֲדָשָׁה', nav_dispatch: 'מִשְׁלוֹחִים', nav_clients: 'לָקוֹחוֹת', nav_inv: 'מְלַאי', nav_excel: 'אַקְסֶל', nav_cfg: 'הַגְדָּרוֹת',
@@ -952,65 +999,36 @@
         excel_title: 'יִבּוּא וְיִצּוּא אַקְסֶל (.xlsx)', btn_export_excel: 'הוֹרָדַת הַזְמָנוֹת / תַּבְנִית', btn_import_excel: 'הַעֲלָאַת אַקְסֶל (.xlsx)',
         excel_hint: 'עַמּוּדוֹת: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'הַזְמָנוֹת שֶׁיֻּבְּאוּ: ',
         cfg_themes_title: 'עֶרְכֵי נוֹשָׂא צֶבַע (10 סַגְנוֹנוֹת)', cfg_country_title: 'קוד מדינה ל-WhatsApp (למשל 972)', cfg_wa_title: 'תַּבְנִית WhatsApp לְתַשְׁלוּם (Bit / PayBox)', cfg_ishuvim_title: 'יִשּׁוּבִים (מוּפְרָדִים בִּפְסִיק)', cfg_products_title: 'מוּצָרִים / בָּלוֹנִים (מוּפְרָדִים בִּפְסִיק)', btn_save: 'שְׁמוֹר', btn_save_masters: 'שְׁמוֹר נְתוּנִים',
-        sync_local: 'מְקוֹמִי', sync_loading: 'טוֹעֵן...', sync_saving: 'מְסַנְכְרֵן...', sync_ok: 'עָנָן OK', sync_err: 'שְׁגִיאַת עָנָן'
+        sync_local: 'מְקוֹמִי', sync_loading: 'טוֹעֵן...', sync_saving: 'מְסַנְכְרֵן...', sync_ok: 'עָנָן OK', sync_err: 'ממתין לענן'
       }
     };
 
     function t(key) { return (I18N[curLang] && I18N[curLang][key]) || I18N.es[key] || key; }
-
     function applyTheme(color, themeId = 'custom') {
       document.documentElement.style.setProperty('--primary', color);
-      const picker = document.getElementById('themeColor');
-      if (picker) picker.value = color;
+      const picker = document.getElementById('themeColor'); if (picker) picker.value = color;
       const found = COLOR_THEMES.find(x => x.id === themeId || x.color.toLowerCase() === color.toLowerCase());
-      const label = document.getElementById('activeThemeLabel');
-      if (label) label.textContent = found ? (found[curLang] || found.es) : color;
+      const label = document.getElementById('activeThemeLabel'); if (label) label.textContent = found ? (found[curLang] || found.es) : color;
       renderThemePalette();
     }
-
-    function setTheme(color, themeId = 'custom') {
-      state.theme = color;
-      state.themeId = themeId;
-      applyTheme(color, themeId);
-      save();
-    }
-
+    function setTheme(color, themeId = 'custom') { state.theme = color; state.themeId = themeId; applyTheme(color, themeId); save(); }
     function renderThemePalette() {
-      const box = document.getElementById('themePalette');
-      if (!box) return;
+      const box = document.getElementById('themePalette'); if (!box) return;
       box.innerHTML = COLOR_THEMES.map(th => {
         const active = (state.themeId === th.id) || (state.themeId === 'custom' && state.theme.toLowerCase() === th.color.toLowerCase());
-        return `
-          <button type="button" onclick="setTheme('${th.color}', '${th.id}')" class="theme-swatch ios-press ${active ? 'is-selected' : ''} flex items-center gap-2.5 p-2.5 rounded-xl border bg-slate-50 text-start">
-            <span class="w-6 h-6 rounded-full shrink-0 shadow-inner" style="background:${th.color}"></span>
-            <span class="text-xs font-semibold truncate">${th[curLang] || th.es}</span>
-          </button>
-        `;
+        return `<button type="button" onclick="setTheme('${th.color}', '${th.id}')" class="theme-swatch ios-press ${active ? 'is-selected' : ''} flex items-center gap-2.5 p-2.5 rounded-xl border bg-slate-50 text-start"><span class="w-6 h-6 rounded-full shrink-0 shadow-inner" style="background:${th.color}"></span><span class="text-xs font-semibold truncate">${th[curLang] || th.es}</span></button>`;
       }).join('');
     }
-
     function changeLang(lang) {
-      curLang = lang;
-      localStorage.setItem('gasflow_lang', lang);
-      document.getElementById('langSelect').value = lang;
-      document.documentElement.dir = I18N[lang].dir;
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        const key = el.dataset.i18n;
-        if (I18N[lang][key]) el.textContent = I18N[lang][key];
-      });
-      updateRangeButtons();
-      updateDeliveryBannerText();
-      renderAll();
+      curLang = lang; localStorage.setItem('gasflow_lang', lang); document.getElementById('langSelect').value = lang; document.documentElement.dir = I18N[lang].dir;
+      document.querySelectorAll('[data-i18n]').forEach(el => { const key = el.dataset.i18n; if (I18N[lang][key]) el.textContent = I18N[lang][key]; });
+      updateRangeButtons(); updateDeliveryBannerText(); renderAll();
     }
-
     function showTab(id) {
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById('tab-' + id).classList.remove('hidden');
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.toggle('is-active', btn.dataset.tab === id);
-      });
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('is-active', btn.dataset.tab === id));
     }
-
     function saveConfig() {
       state.countryCode = normalizePhone(cfgCountryCode.value) || '972';
       state.waTemplate = cfgWaTemplate.value;
@@ -1018,215 +1036,101 @@
       state.products = cfgProducts.value.split(',').map(s => s.trim()).filter(Boolean);
       save();
     }
-
     function addOrderItemRow(selectedProd = '', qty = 1) {
-      const container = document.getElementById('orderItemsContainer');
-      const idx = container.children.length;
+      const container = document.getElementById('orderItemsContainer'), idx = container.children.length;
       const prodOpts = state.products.map(p => `<option value="${p}" ${p === selectedProd ? 'selected' : ''}>${p}</option>`).join('');
-      const row = document.createElement('div');
-      row.className = 'order-item-row flex gap-2 items-center';
-      row.innerHTML = `
-        <select class="item-product border rounded-xl px-3 py-2.5 text-sm flex-1 min-w-0" required>${prodOpts}</select>
-        <input type="number" min="1" value="${qty}" class="item-qty border rounded-xl px-3 py-2.5 text-sm w-20 sm:w-24 shrink-0" required />
-        ${idx > 0 ? `<button type="button" onclick="this.parentElement.remove()" class="ios-press bg-rose-100 text-rose-700 px-3 py-2.5 rounded-xl text-xs font-bold shrink-0">✕</button>` : ''}
-      `;
+      const row = document.createElement('div'); row.className = 'order-item-row flex gap-2 items-center';
+      row.innerHTML = `<select class="item-product border rounded-xl px-3 py-2.5 text-sm flex-1 min-w-0" required>${prodOpts}</select><input type="number" min="1" value="${qty}" class="item-qty border rounded-xl px-3 py-2.5 text-sm w-20 sm:w-24 shrink-0" required />${idx > 0 ? `<button type="button" onclick="this.parentElement.remove()" class="ios-press bg-rose-100 text-rose-700 px-3 py-2.5 rounded-xl text-xs font-bold shrink-0">✕</button>` : ''}`;
       container.appendChild(row);
     }
-
-    function resetOrderItemsContainer() {
-      const container = document.getElementById('orderItemsContainer');
-      container.innerHTML = '';
-      addOrderItemRow(state.products[0] || 'Balón 12kg', 1);
-    }
+    function resetOrderItemsContainer() { const c = document.getElementById('orderItemsContainer'); c.innerHTML = ''; addOrderItemRow(state.products[0] || 'Balón 12kg', 1); }
 
     function updateDeliveryBannerText() {
-      const banner = document.getElementById('deliveryCountdownBanner');
-      if (!banner || !deliveryCountdownTimer) return;
+      const banner = document.getElementById('deliveryCountdownBanner'); if (!banner || !deliveryCountdownTimer) return;
       document.getElementById('deliveryCountdownNum').textContent = String(deliveryRemaining);
       document.getElementById('deliveryCountdownText').textContent = t('delivery_grace_msg').replace('{cliente}', deliveryLastClient);
     }
-
     function startDeliveryCountdown(orderId, clientName) {
-      deliveryGraceIds.add(orderId);
-      deliveryLastClient = clientName || orderId;
-      deliveryRemaining = 5;
-      clearInterval(deliveryCountdownTimer);
-      const banner = document.getElementById('deliveryCountdownBanner');
-      banner.classList.remove('hidden');
-      updateDeliveryBannerText();
-      renderOrders();
-
-      deliveryCountdownTimer = setInterval(() => {
-        deliveryRemaining -= 1;
-        if (deliveryRemaining <= 0) { finishDeliveryGraceNow(); return; }
-        updateDeliveryBannerText();
-      }, 1000);
+      deliveryGraceIds.add(orderId); deliveryLastClient = clientName || orderId; deliveryRemaining = 5; clearInterval(deliveryCountdownTimer);
+      document.getElementById('deliveryCountdownBanner').classList.remove('hidden'); updateDeliveryBannerText(); renderOrders();
+      deliveryCountdownTimer = setInterval(() => { deliveryRemaining -= 1; if (deliveryRemaining <= 0) { finishDeliveryGraceNow(); return; } updateDeliveryBannerText(); }, 1000);
     }
+    function finishDeliveryGraceNow() { clearInterval(deliveryCountdownTimer); deliveryCountdownTimer = null; deliveryGraceIds.clear(); document.getElementById('deliveryCountdownBanner').classList.add('hidden'); renderOrders(); }
+    function keepDeliveredOrderVisible() { clearInterval(deliveryCountdownTimer); deliveryCountdownTimer = null; document.getElementById('deliveryCountdownBanner').classList.add('hidden'); renderOrders(); }
 
-    function finishDeliveryGraceNow() {
-      clearInterval(deliveryCountdownTimer);
-      deliveryCountdownTimer = null;
-      deliveryGraceIds.clear();
-      document.getElementById('deliveryCountdownBanner').classList.add('hidden');
-      renderOrders();
-    }
-
-    function keepDeliveredOrderVisible() {
-      clearInterval(deliveryCountdownTimer);
-      deliveryCountdownTimer = null;
-      document.getElementById('deliveryCountdownBanner').classList.add('hidden');
-      renderOrders();
-    }
-
-    function goToOrders(status, ishuv = '') {
-      fStatus.value = status; fIshuv.value = ishuv; fDate.value = '';
-      showTab('dispatch'); renderOrders();
-    }
-
+    function goToOrders(status, ishuv = '') { fStatus.value = status; fIshuv.value = ishuv; fDate.value = ''; showTab('dispatch'); renderOrders(); }
     function clearFilters() { fIshuv.value = ''; fDate.value = ''; fStatus.value = 'all'; renderOrders(); }
 
     document.getElementById('oDate').valueAsDate = new Date();
     document.getElementById('orderForm').addEventListener('submit', e => {
       e.preventDefault();
-      const targetIshuv = oIshuv.value;
-      const phoneLocal = toLocalPhone(oPhone.value);
-      const rows = [...document.querySelectorAll('#orderItemsContainer .order-item-row')];
-      const merged = {};
-      rows.forEach(r => {
-        const prod = r.querySelector('.item-product').value;
-        const qty = Math.max(1, parseInt(r.querySelector('.item-qty').value || 1, 10));
-        merged[prod] = (merged[prod] || 0) + qty;
-      });
-      const items = Object.entries(merged).map(([product, qty]) => ({ product, qty }));
-      const totalQty = items.reduce((s, it) => s + it.qty, 0);
-
+      const targetIshuv = oIshuv.value, phoneLocal = toLocalPhone(oPhone.value);
+      const rows = [...document.querySelectorAll('#orderItemsContainer .order-item-row')], merged = {};
+      rows.forEach(r => { const prod = r.querySelector('.item-product').value, qty = Math.max(1, parseInt(r.querySelector('.item-qty').value || 1, 10)); merged[prod] = (merged[prod] || 0) + qty; });
+      const items = Object.entries(merged).map(([product, qty]) => ({ product, qty })), totalQty = items.reduce((s, it) => s + it.qty, 0);
       const order = {
-        id: 'ORD-' + Date.now().toString().slice(-5),
-        client: oClient.value.trim(), phone: phoneLocal,
-        ishuv: targetIshuv, address: oAddress.value.trim(),
-        items,
-        product: items.map(it => `${it.product} ×${it.qty}`).join(', '),
-        qty: totalQty,
-        date: oDate.value, delivered: false, paid: false
+        id: 'ORD-' + Date.now().toString().slice(-5) + '-' + Math.random().toString(36).slice(2, 4).toUpperCase(),
+        client: oClient.value.trim(), phone: phoneLocal, ishuv: targetIshuv, address: oAddress.value.trim(),
+        items, product: items.map(it => `${it.product} ×${it.qty}`).join(', '), qty: totalQty,
+        date: oDate.value, delivered: false, paid: false, updatedAt: Date.now()
       };
-      state.orders.unshift(order);
-      upsertClient(order);
-      e.target.reset();
-      resetOrderItemsContainer();
-      document.getElementById('clientLookupHint').textContent = '';
-      document.getElementById('oDate').valueAsDate = new Date();
-      save();
-      goToOrders('pending', targetIshuv);
+      state.orders.unshift(order); upsertClient(order);
+      e.target.reset(); resetOrderItemsContainer(); document.getElementById('clientLookupHint').textContent = ''; document.getElementById('oDate').valueAsDate = new Date();
+      save(); goToOrders('pending', targetIshuv);
     });
 
     function toggleDelivered(id) {
-      const o = state.orders.find(x => x.id === id);
-      if (!o || o.delivered) return;
-      o.delivered = true;
-      normalizeOrderItems(o).forEach(it => {
-        state.stock[it.product] = (state.stock[it.product] || 0) - it.qty;
-        state.kardex.unshift({ date: new Date().toLocaleString(), typeKey: 'mov_out', ref: o.id, prod: it.product, qty: -it.qty });
-      });
-      normalizeExistingData();
-      localStorage.setItem('gasflow_sd', JSON.stringify(state));
-      renderKpisAndStock();
-      renderConsolidated();
-      renderClients();
-      syncCloudSilent();
-      startDeliveryCountdown(o.id, o.client);
+      const o = state.orders.find(x => x.id === id); if (!o || o.delivered) return;
+      o.delivered = true; o.updatedAt = Date.now();
+      normalizeOrderItems(o).forEach(it => { state.stock[it.product] = (state.stock[it.product] || 0) - it.qty; state.kardex.unshift({ date: new Date().toLocaleString(), typeKey: 'mov_out', ref: o.id, prod: it.product, qty: -it.qty }); });
+      normalizeExistingData(); localStorage.setItem('gasflow_sd', JSON.stringify(state));
+      renderKpisAndStock(); renderConsolidated(); renderClients(); syncCloudSilent(); startDeliveryCountdown(o.id, o.client);
     }
 
-    function togglePaid(id) { const o = state.orders.find(x => x.id === id); if (o) { o.paid = !o.paid; save(); } }
+    function togglePaid(id) { const o = state.orders.find(x => x.id === id); if (o) { o.paid = !o.paid; o.updatedAt = Date.now(); save(); } }
 
     function deleteOrder(id) {
-      const o = state.orders.find(x => x.id === id);
-      if (!o || !confirm(t('confirm_delete'))) return;
-      if (o.delivered) {
-        normalizeOrderItems(o).forEach(it => {
-          state.stock[it.product] = (state.stock[it.product] || 0) + it.qty;
-          state.kardex.unshift({ date: new Date().toLocaleString(), typeKey: 'mov_rev', ref: o.id, prod: it.product, qty: it.qty });
-        });
-      }
+      const o = state.orders.find(x => x.id === id); if (!o || !confirm(t('confirm_delete'))) return;
+      if (o.delivered) { normalizeOrderItems(o).forEach(it => { state.stock[it.product] = (state.stock[it.product] || 0) + it.qty; state.kardex.unshift({ date: new Date().toLocaleString(), typeKey: 'mov_rev', ref: o.id, prod: it.product, qty: it.qty }); }); }
       deliveryGraceIds.delete(id);
+      state.deletedOrderIds[id] = Date.now();
       state.orders = state.orders.filter(x => x.id !== id);
       save();
     }
 
-    function buildWaUrl(rawPhone, text = '') {
-      const waPhone = toWhatsAppPhone(rawPhone);
-      const base = `https://wa.me/${waPhone}`;
-      return text ? `${base}?text=${encodeURIComponent(text)}` : base;
-    }
-
-    function sendPayWa(id) {
-      const o = state.orders.find(x => x.id === id);
-      if (!o) return;
-      const summary = normalizeOrderItems(o).map(it => `${it.product} x${it.qty}`).join(', ');
-      const msg = state.waTemplate.replace('{cliente}', o.client).replace('{producto}', summary).replace('{qty}', o.qty);
-      window.open(buildWaUrl(o.phone, msg), '_blank');
-    }
-
-    function addStock() {
-      const prod = mProduct.value, qty = parseInt(mQty.value, 10);
-      if (!qty || qty <= 0) return;
-      state.stock[prod] = (state.stock[prod] || 0) + qty;
-      state.kardex.unshift({ date: new Date().toLocaleString(), typeKey: 'mov_in', ref: '-', prod, qty });
-      save();
-    }
+    function buildWaUrl(rawPhone, text = '') { const waPhone = toWhatsAppPhone(rawPhone), base = `https://wa.me/${waPhone}`; return text ? `${base}?text=${encodeURIComponent(text)}` : base; }
+    function sendPayWa(id) { const o = state.orders.find(x => x.id === id); if (!o) return; const summary = normalizeOrderItems(o).map(it => `${it.product} x${it.qty}`).join(', '); window.open(buildWaUrl(o.phone, state.waTemplate.replace('{cliente}', o.client).replace('{producto}', summary).replace('{qty}', o.qty)), '_blank'); }
+    function addStock() { const prod = mProduct.value, qty = parseInt(mQty.value, 10); if (!qty || qty <= 0) return; state.stock[prod] = (state.stock[prod] || 0) + qty; state.kardex.unshift({ date: new Date().toLocaleString(), typeKey: 'mov_in', ref: '-', prod, qty }); save(); }
 
     function exportOrdersExcel() {
       const rows = state.orders.length ? state.orders.map(o => ({ Cliente: o.client, Telefono: toLocalPhone(o.phone), Ishuv: o.ishuv, Direccion: o.address, Producto: normalizeOrderItems(o).map(it => `${it.product} x${it.qty}`).join(' | '), Cantidad: o.qty, Fecha: o.date, Entregado: o.delivered, Pagado: o.paid })) : [{ Cliente: 'Ejemplo', Telefono: '0500000000', Ishuv: state.ishuvim[0], Direccion: 'Calle 1', Producto: state.products[0], Cantidad: 1, Fecha: new Date().toISOString().slice(0,10) }];
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Pedidos');
-      XLSX.writeFile(wb, 'TanchumGas_Pedidos.xlsx');
+      const ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Pedidos'); XLSX.writeFile(wb, 'TanchumGas_Pedidos.xlsx');
     }
 
     function importOrdersExcel(ev) {
-      const file = ev.target.files[0]; if (!file) return;
-      const reader = new FileReader();
+      const file = ev.target.files[0]; if (!file) return; const reader = new FileReader();
       reader.onload = e => {
-        const wb = XLSX.read(e.target.result, { type: 'binary' });
-        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        const wb = XLSX.read(e.target.result, { type: 'binary' }), rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
         rows.forEach(r => {
-          const prod = r.Producto || state.products[0];
-          const qty = parseInt(r.Cantidad || 1, 10);
-          const order = {
-            id: 'ORD-' + Math.random().toString().slice(2, 7),
-            client: r.Cliente || 'Sin nombre', phone: toLocalPhone(r.Telefono),
-            ishuv: r.Ishuv || state.ishuvim[0], address: r.Direccion || '',
-            items: [{ product: prod, qty }],
-            product: `${prod} ×${qty}`, qty,
-            date: r.Fecha || new Date().toISOString().slice(0,10), delivered: false, paid: false
-          };
-          state.orders.unshift(order);
-          upsertClient(order);
+          const prod = r.Producto || state.products[0], qty = parseInt(r.Cantidad || 1, 10);
+          const order = { id: 'ORD-' + Math.random().toString().slice(2, 7), client: r.Cliente || 'Sin nombre', phone: toLocalPhone(r.Telefono), ishuv: r.Ishuv || state.ishuvim[0], address: r.Direccion || '', items: [{ product: prod, qty }], product: `${prod} ×${qty}`, qty, date: r.Fecha || new Date().toISOString().slice(0,10), delivered: false, paid: false, updatedAt: Date.now() };
+          state.orders.unshift(order); upsertClient(order);
         });
-        save();
-        alert(t('imported_msg') + rows.length);
+        save(); alert(t('imported_msg') + rows.length);
       };
       reader.readAsBinaryString(file);
     }
 
     function renderConsolidated() {
-      const scopedOrders = getPanelOrders();
-      const map = {};
-      const byRef = {};
+      const scopedOrders = getPanelOrders(), map = {}, byRef = {};
       let grandOrders = 0, grandPending = 0, grandUnpaid = 0, grandPaid = 0, grandCylinders = 0, deliveredCylinders = 0;
-
       scopedOrders.forEach(o => {
         if (!map[o.ishuv]) map[o.ishuv] = { total: 0, pending: 0, unpaid: 0, paid: 0, cylinders: 0, byProd: {} };
-        const g = map[o.ishuv];
-        g.total++; grandOrders++;
+        const g = map[o.ishuv]; g.total++; grandOrders++;
         if (!o.delivered) { g.pending++; grandPending++; }
-        if (o.paid) { g.paid++; grandPaid++; }
-        else if (o.delivered) { g.unpaid++; grandUnpaid++; }
-
-        const items = normalizeOrderItems(o);
-        items.forEach(it => {
-          g.cylinders += it.qty;
-          grandCylinders += it.qty;
-          if (o.delivered) deliveredCylinders += it.qty;
+        if (o.paid) { g.paid++; grandPaid++; } else if (o.delivered) { g.unpaid++; grandUnpaid++; }
+        normalizeOrderItems(o).forEach(it => {
+          g.cylinders += it.qty; grandCylinders += it.qty; if (o.delivered) deliveredCylinders += it.qty;
           g.byProd[it.product] = (g.byProd[it.product] || 0) + it.qty;
           if (!byRef[it.product]) byRef[it.product] = { total: 0, pending: 0, unpaid: 0 };
           byRef[it.product].total += it.qty;
@@ -1234,51 +1138,18 @@
           if (o.delivered && !o.paid) byRef[it.product].unpaid += it.qty;
         });
       });
-
       const ishuvKeys = Object.keys(map).sort();
       consolidatedTable.innerHTML = ishuvKeys.map(ish => {
-        const g = map[ish];
-        const breakdown = Object.entries(g.byProd).map(([p, q]) => `<span class="inline-block bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md text-xs me-1 mb-1">${p}: <b>${q}</b></span>`).join('');
-        return `<tr onclick="goToOrders('all', '${ish.replace(/'/g, "\\'")}')" class="ios-card hover:bg-blue-50/70 cursor-pointer">
-          <td class="px-3.5 py-3 font-bold text-slate-900 whitespace-nowrap">${ish}</td><td class="px-3 py-3 text-center font-semibold tabular-nums">${g.total}</td>
-          <td class="px-3 py-3 text-center font-semibold text-amber-600 tabular-nums">${g.pending}</td><td class="px-3 py-3 text-center font-semibold text-rose-600 tabular-nums">${g.unpaid}</td>
-          <td class="px-3 py-3 text-center font-semibold text-teal-700 tabular-nums">${g.paid}</td>
-          <td class="px-3 py-3 text-center font-extrabold text-primary tabular-nums">${g.cylinders}</td><td class="px-3.5 py-3">${breakdown}</td></tr>`;
+        const g = map[ish], breakdown = Object.entries(g.byProd).map(([p, q]) => `<span class="inline-block bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md text-xs me-1 mb-1">${p}: <b>${q}</b></span>`).join('');
+        return `<tr onclick="goToOrders('all', '${ish.replace(/'/g, "\\'")}')" class="ios-card hover:bg-blue-50/70 cursor-pointer"><td class="px-3.5 py-3 font-bold text-slate-900 whitespace-nowrap">${ish}</td><td class="px-3 py-3 text-center font-semibold tabular-nums">${g.total}</td><td class="px-3 py-3 text-center font-semibold text-amber-600 tabular-nums">${g.pending}</td><td class="px-3 py-3 text-center font-semibold text-rose-600 tabular-nums">${g.unpaid}</td><td class="px-3 py-3 text-center font-semibold text-teal-700 tabular-nums">${g.paid}</td><td class="px-3 py-3 text-center font-extrabold text-primary tabular-nums">${g.cylinders}</td><td class="px-3.5 py-3">${breakdown}</td></tr>`;
       }).join('') || `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400 text-sm">${t('empty_orders')}</td></tr>`;
-
-      consolidatedFooter.innerHTML = `
-        <tr>
-          <td class="px-3.5 py-3">${t('cons_grand_total')}</td>
-          <td class="px-3 py-3 text-center tabular-nums">${grandOrders}</td>
-          <td class="px-3 py-3 text-center text-amber-300 tabular-nums">${grandPending}</td>
-          <td class="px-3 py-3 text-center text-rose-300 tabular-nums">${grandUnpaid}</td>
-          <td class="px-3 py-3 text-center text-teal-300 tabular-nums">${grandPaid}</td>
-          <td class="px-3 py-3 text-center text-emerald-300 tabular-nums">${grandCylinders}</td>
-          <td class="px-3.5 py-3 text-xs font-normal text-slate-300">${ishuvKeys.length} Ishuvim</td>
-        </tr>
-      `;
-
+      consolidatedFooter.innerHTML = `<tr><td class="px-3.5 py-3">${t('cons_grand_total')}</td><td class="px-3 py-3 text-center tabular-nums">${grandOrders}</td><td class="px-3 py-3 text-center text-amber-300 tabular-nums">${grandPending}</td><td class="px-3 py-3 text-center text-rose-300 tabular-nums">${grandUnpaid}</td><td class="px-3 py-3 text-center text-teal-300 tabular-nums">${grandPaid}</td><td class="px-3 py-3 text-center text-emerald-300 tabular-nums">${grandCylinders}</td><td class="px-3.5 py-3 text-xs font-normal text-slate-300">${ishuvKeys.length} Ishuvim</td></tr>`;
       const refEntries = Object.entries(byRef).filter(([, r]) => r.total > 0);
-      refTotalsGrid.innerHTML = refEntries.map(([prod, r]) => `
-        <div class="border border-slate-200/80 rounded-2xl p-3.5 bg-slate-50/70 flex flex-col justify-between gap-2">
-          <div class="text-xs font-bold text-slate-700 truncate">${prod}</div>
-          <div class="text-2xl font-black text-primary tabular-nums">${r.total}</div>
-          <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1.5 border-t border-slate-200/70">
-            <span>${t('kpi_pending')}: <b>${r.pending}</b></span>
-            <span>${t('kpi_unpaid')}: <b>${r.unpaid}</b></span>
-          </div>
-        </div>
-      `).join('') || `<div class="col-span-full text-xs text-slate-400 py-2">${t('empty_refs')}</div>`;
-
+      refTotalsGrid.innerHTML = refEntries.map(([prod, r]) => `<div class="border border-slate-200/80 rounded-2xl p-3.5 bg-slate-50/70 flex flex-col justify-between gap-2"><div class="text-xs font-bold text-slate-700 truncate">${prod}</div><div class="text-2xl font-black text-primary tabular-nums">${r.total}</div><div class="flex items-center justify-between text-[11px] text-slate-500 pt-1.5 border-t border-slate-200/70"><span>${t('kpi_pending')}: <b>${r.pending}</b></span><span>${t('kpi_unpaid')}: <b>${r.unpaid}</b></span></div></div>`).join('') || `<div class="col-span-full text-xs text-slate-400 py-2">${t('empty_refs')}</div>`;
       panelDeliveredCylindersBadge.textContent = `${t('delivered_cylinders_label')}: ${deliveredCylinders}`;
       panelGrandCylindersBadge.textContent = `${t('total_cylinders_label')}: ${grandCylinders}`;
       panelGrandTotalPill.textContent = `${t('cons_grand_total')}: ${grandCylinders} ${t('group_cylinders')}`;
-      panelIshuvTotalsChips.innerHTML = ishuvKeys.map(ish => `
-        <button type="button" onclick="goToOrders('all', '${ish.replace(/'/g, "\\'")}')" class="ios-press bg-slate-100 hover:bg-slate-200/80 border border-slate-200/70 px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2">
-          <span>${ish}</span>
-          <span class="bg-primary text-white px-2 py-0.5 rounded-full tabular-nums">${map[ish].cylinders}</span>
-        </button>
-      `).join('') || `<span class="text-xs text-slate-400">${t('empty_orders')}</span>`;
+      panelIshuvTotalsChips.innerHTML = ishuvKeys.map(ish => `<button type="button" onclick="goToOrders('all', '${ish.replace(/'/g, "\\'")}')" class="ios-press bg-slate-100 hover:bg-slate-200/80 border border-slate-200/70 px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2"><span>${ish}</span><span class="bg-primary text-white px-2 py-0.5 rounded-full tabular-nums">${map[ish].cylinders}</span></button>`).join('') || `<span class="text-xs text-slate-400">${t('empty_orders')}</span>`;
     }
 
     function renderOrders() {
@@ -1294,136 +1165,54 @@
         return true;
       });
       if (!list.length) { ordersList.innerHTML = `<div class="text-sm text-slate-500 surface-card p-5 rounded-2xl">${t('empty_orders')}</div>`; return; }
-      const groups = {};
-      list.forEach(o => { (groups[o.ishuv] = groups[o.ishuv] || []).push(o); });
+      const groups = {}; list.forEach(o => { (groups[o.ishuv] = groups[o.ishuv] || []).push(o); });
       ordersList.innerHTML = Object.keys(groups).sort().map(ishuv => {
         const items = groups[ishuv], cylSum = items.reduce((a, x) => a + normalizeOrderItems(x).reduce((s, it) => s + it.qty, 0), 0);
         const cards = items.map(o => {
           let cardBg = 'bg-white border-amber-400', badgeCls = 'bg-amber-100 text-amber-800', badgeTxt = t('badge_pending');
           if (o.delivered && o.paid) { cardBg = 'bg-emerald-100/80 border-emerald-700'; badgeCls = 'bg-emerald-800 text-white'; badgeTxt = t('badge_paid_full'); }
           else if (o.delivered) { cardBg = 'bg-emerald-50/90 border-emerald-500'; badgeCls = 'bg-emerald-100 text-emerald-800'; badgeTxt = t('badge_delivered'); }
-          const waHref = buildWaUrl(o.phone);
-          const graceRing = deliveryGraceIds.has(o.id) ? 'ring-2 ring-emerald-500' : '';
-          const orderItems = normalizeOrderItems(o);
-          const itemsBadges = orderItems.map(it => `<span class="inline-block bg-slate-900/5 px-2.5 py-1 rounded-lg text-xs font-semibold me-1.5 mb-1">${it.product} × ${it.qty}</span>`).join('');
+          const waHref = buildWaUrl(o.phone), graceRing = deliveryGraceIds.has(o.id) ? 'ring-2 ring-emerald-500' : '';
+          const itemsBadges = normalizeOrderItems(o).map(it => `<span class="inline-block bg-slate-900/5 px-2.5 py-1 rounded-lg text-xs font-semibold me-1.5 mb-1">${it.product} × ${it.qty}</span>`).join('');
           const localPhone = toLocalPhone(o.phone);
-
           const actionsHtml = !o.delivered
-            ? `
-              <a href="${waHref}" target="_blank" class="ios-press bg-green-600 text-white px-3 py-2 rounded-xl font-semibold text-center flex-1 sm:flex-initial">WhatsApp</a>
-              <a href="https://waze.com/ul?q=${encodeURIComponent(o.address + ' ' + o.ishuv)}" target="_blank" class="ios-press bg-sky-500 text-white px-3 py-2 rounded-xl font-semibold text-center flex-1 sm:flex-initial">Waze</a>
-              <button onclick="toggleDelivered('${o.id}')" class="ios-press bg-primary text-white px-3.5 py-2 rounded-xl font-bold w-full sm:w-auto">${t('btn_mark_delivered')}</button>
-              <button onclick="deleteOrder('${o.id}')" class="ios-press bg-slate-800 text-white px-3 py-2 rounded-xl font-semibold hover:bg-red-700">${t('btn_delete')}</button>
-            `
-            : `
-              <a href="${waHref}" target="_blank" class="ios-press bg-green-600 text-white px-3 py-2 rounded-xl font-semibold text-center flex-1 sm:flex-initial">WhatsApp</a>
-              <a href="https://waze.com/ul?q=${encodeURIComponent(o.address + ' ' + o.ishuv)}" target="_blank" class="ios-press bg-sky-500 text-white px-3 py-2 rounded-xl font-semibold text-center flex-1 sm:flex-initial">Waze</a>
-              ${!o.paid ? `<button onclick="sendPayWa('${o.id}')" class="ios-press bg-purple-600 text-white px-3 py-2 rounded-xl font-semibold">${t('btn_pay_req')}</button>` : ''}
-              <button onclick="togglePaid('${o.id}')" class="ios-press ${o.paid ? 'bg-emerald-700' : 'bg-rose-500'} text-white px-3 py-2 rounded-xl font-bold">${o.paid ? t('btn_paid') : t('btn_mark_paid')}</button>
-              <button onclick="deleteOrder('${o.id}')" class="ios-press bg-slate-800 text-white px-3 py-2 rounded-xl font-semibold hover:bg-red-700">${t('btn_delete')}</button>
-            `;
-
-          return `<div class="${cardBg} ${graceRing} ios-card p-4 rounded-2xl shadow-sm border border-slate-200/70 border-s-4 space-y-2.5">
-            <div class="flex justify-between items-start gap-2">
-              <div class="min-w-0">
-                <div class="font-extrabold text-base leading-tight truncate text-slate-900">${o.client}</div>
-                <div class="text-[11px] font-mono text-slate-400 mt-0.5">#${o.id}</div>
-              </div>
-              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap shrink-0 ${badgeCls}">${badgeTxt}</span>
-            </div>
-            <div class="text-xs text-slate-600 leading-relaxed">${o.ishuv} • ${o.address} • ${o.date} • <span class="font-mono font-semibold text-slate-800">${localPhone}</span></div>
-            <div class="pt-0.5">${itemsBadges}</div>
-            <div class="flex flex-wrap gap-2 pt-2 text-xs">
-              ${actionsHtml}
-            </div></div>`;
+            ? `<a href="${waHref}" target="_blank" class="ios-press bg-green-600 text-white px-3 py-2 rounded-xl font-semibold text-center flex-1 sm:flex-initial">WhatsApp</a><a href="https://waze.com/ul?q=${encodeURIComponent(o.address + ' ' + o.ishuv)}" target="_blank" class="ios-press bg-sky-500 text-white px-3 py-2 rounded-xl font-semibold text-center flex-1 sm:flex-initial">Waze</a><button onclick="toggleDelivered('${o.id}')" class="ios-press bg-primary text-white px-3.5 py-2 rounded-xl font-bold w-full sm:w-auto">${t('btn_mark_delivered')}</button><button onclick="deleteOrder('${o.id}')" class="ios-press bg-slate-800 text-white px-3 py-2 rounded-xl font-semibold hover:bg-red-700">${t('btn_delete')}</button>`
+            : `<a href="${waHref}" target="_blank" class="ios-press bg-green-600 text-white px-3 py-2 rounded-xl font-semibold text-center flex-1 sm:flex-initial">WhatsApp</a><a href="https://waze.com/ul?q=${encodeURIComponent(o.address + ' ' + o.ishuv)}" target="_blank" class="ios-press bg-sky-500 text-white px-3 py-2 rounded-xl font-semibold text-center flex-1 sm:flex-initial">Waze</a>${!o.paid ? `<button onclick="sendPayWa('${o.id}')" class="ios-press bg-purple-600 text-white px-3 py-2 rounded-xl font-semibold">${t('btn_pay_req')}</button>` : ''}<button onclick="togglePaid('${o.id}')" class="ios-press ${o.paid ? 'bg-emerald-700' : 'bg-rose-500'} text-white px-3 py-2 rounded-xl font-bold">${o.paid ? t('btn_paid') : t('btn_mark_paid')}</button><button onclick="deleteOrder('${o.id}')" class="ios-press bg-slate-800 text-white px-3 py-2 rounded-xl font-semibold hover:bg-red-700">${t('btn_delete')}</button>`;
+          return `<div class="${cardBg} ${graceRing} ios-card p-4 rounded-2xl shadow-sm border border-slate-200/70 border-s-4 space-y-2.5"><div class="flex justify-between items-start gap-2"><div class="min-w-0"><div class="font-extrabold text-base leading-tight truncate text-slate-900">${o.client}</div><div class="text-[11px] font-mono text-slate-400 mt-0.5">#${o.id}</div></div><span class="text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap shrink-0 ${badgeCls}">${badgeTxt}</span></div><div class="text-xs text-slate-600 leading-relaxed">${o.ishuv} • ${o.address} • ${o.date} • <span class="font-mono font-semibold text-slate-800">${localPhone}</span></div><div class="pt-0.5">${itemsBadges}</div><div class="flex flex-wrap gap-2 pt-2 text-xs">${actionsHtml}</div></div>`;
         }).join('');
         return `<div class="space-y-3"><div class="flex items-center justify-between surface-card px-4 py-2.5 rounded-2xl"><h3 class="font-extrabold text-sm text-slate-900">${ishuv}</h3><span class="text-xs font-bold text-slate-600">${items.length} ${t('group_orders')} • ${cylSum} ${t('group_cylinders')}</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">${cards}</div></div>`;
       }).join('');
     }
 
-    function getCylinderColor(name) {
-      const n = String(name || '').toLowerCase();
-      if (n.includes('48')) return '#dc2626';
-      if (n.includes('camping') || n.includes('5')) return '#16a34a';
-      if (n.includes('industrial')) return '#0f172a';
-      return '#2563eb';
-    }
+    function getCylinderColor(name) { const n = String(name || '').toLowerCase(); if (n.includes('48')) return '#dc2626'; if (n.includes('camping') || n.includes('5')) return '#16a34a'; if (n.includes('industrial')) return '#0f172a'; return '#2563eb'; }
 
     function renderKpisAndStock() {
-      const scoped = getPanelOrders();
-      const total = scoped.length;
-      const pending = scoped.filter(o => !o.delivered).length;
-      const delivered = scoped.filter(o => o.delivered).length;
-      const unpaid = scoped.filter(o => o.delivered && !o.paid).length;
-      const paid = scoped.filter(o => o.paid).length;
-      const pct = total ? Math.round((delivered / total) * 100) : 0;
-
-      kpiTotal.textContent = total;
-      kpiPending.textContent = pending;
-      kpiDelivered.textContent = delivered;
-      kpiDeliveredPct.textContent = `${pct}%`;
-      kpiUnpaid.textContent = unpaid;
-      kpiPaid.textContent = paid;
-
-      stockTable.innerHTML = state.products.map(p => {
-        const qty = state.stock[p] || 0;
-        const col = getCylinderColor(p);
-        return `
-          <div class="border border-slate-200/80 rounded-2xl p-3.5 bg-slate-50/70 flex flex-col items-center justify-between gap-2 text-center">
-            <div class="text-xs font-bold truncate w-full text-slate-800">${p}</div>
-            <svg viewBox="0 0 64 76" class="h-16 w-auto">
-              <rect x="24" y="4" width="16" height="9" rx="2" fill="#334155" />
-              <rect x="14" y="12" width="36" height="58" rx="12" fill="${col}" />
-              <rect x="18" y="66" width="28" height="6" rx="3" fill="#0f172a" />
-              <circle cx="32" cy="40" r="9" fill="rgba(255,255,255,0.22)" />
-            </svg>
-            <div class="w-full pt-2 border-t border-slate-200/70 flex items-center justify-between text-xs">
-              <span class="text-slate-500 font-medium">Stock</span>
-              <span class="text-lg font-black text-primary tabular-nums">${qty}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-
+      const scoped = getPanelOrders(), total = scoped.length, pending = scoped.filter(o => !o.delivered).length, delivered = scoped.filter(o => o.delivered).length, unpaid = scoped.filter(o => o.delivered && !o.paid).length, paid = scoped.filter(o => o.paid).length;
+      kpiTotal.textContent = total; kpiPending.textContent = pending; kpiDelivered.textContent = delivered; kpiDeliveredPct.textContent = `${total ? Math.round((delivered / total) * 100) : 0}%`; kpiUnpaid.textContent = unpaid; kpiPaid.textContent = paid;
+      stockTable.innerHTML = state.products.map(p => `<div class="border border-slate-200/80 rounded-2xl p-3.5 bg-slate-50/70 flex flex-col items-center justify-between gap-2 text-center"><div class="text-xs font-bold truncate w-full text-slate-800">${p}</div><svg viewBox="0 0 64 76" class="h-16 w-auto"><rect x="24" y="4" width="16" height="9" rx="2" fill="#334155" /><rect x="14" y="12" width="36" height="58" rx="12" fill="${getCylinderColor(p)}" /><rect x="18" y="66" width="28" height="6" rx="3" fill="#0f172a" /><circle cx="32" cy="40" r="9" fill="rgba(255,255,255,0.22)" /></svg><div class="w-full pt-2 border-t border-slate-200/70 flex items-center justify-between text-xs"><span class="text-slate-500 font-medium">Stock</span><span class="text-lg font-black text-primary tabular-nums">${state.stock[p] || 0}</span></div></div>`).join('');
       kardexList.innerHTML = state.kardex.map(k => `<div class="border-b border-slate-100 py-1.5">${k.date} | <b>${k.typeKey ? t(k.typeKey) : k.type}</b> (${k.ref}) | ${k.prod}: <b>${k.qty}</b></div>`).join('') || t('empty_mov');
     }
 
     function renderAll() {
       renderKpisAndStock();
-
-      const prevFI = fIshuv.value, prevCI = cIshuv.value;
-      const ishOpts = state.ishuvim.map(i => `<option value="${i}">${i}</option>`).join('');
-      oIshuv.innerHTML = ishOpts;
-      cIshuv.innerHTML = ishOpts;
-      if (prevCI && state.ishuvim.includes(prevCI)) cIshuv.value = prevCI;
-      fIshuv.innerHTML = `<option value="">${t('st_all')}</option>` + ishOpts;
-      fIshuv.value = prevFI;
-
-      const prodOpts = state.products.map(p => `<option value="${p}">${p}</option>`).join('');
-      mProduct.innerHTML = prodOpts;
-
-      const currentRows = [...document.querySelectorAll('#orderItemsContainer .order-item-row')].map(r => ({
-        prod: r.querySelector('.item-product').value,
-        qty: r.querySelector('.item-qty').value
-      }));
-      if (!currentRows.length) {
-        resetOrderItemsContainer();
-      } else {
-        document.getElementById('orderItemsContainer').innerHTML = '';
-        currentRows.forEach(r => addOrderItemRow(r.prod, r.qty));
-      }
-
-      cfgCountryCode.value = state.countryCode || '972';
-      cfgWaTemplate.value = state.waTemplate; cfgIshuvim.value = state.ishuvim.join(', '); cfgProducts.value = state.products.join(', ');
-      applyTheme(state.theme, state.themeId);
-      updateRangeButtons();
-      renderConsolidated(); renderOrders(); renderClients(); setSyncBadge(cloudStatusKey);
+      const prevFI = fIshuv.value, prevCI = cIshuv.value, ishOpts = state.ishuvim.map(i => `<option value="${i}">${i}</option>`).join('');
+      oIshuv.innerHTML = ishOpts; cIshuv.innerHTML = ishOpts; if (prevCI && state.ishuvim.includes(prevCI)) cIshuv.value = prevCI;
+      fIshuv.innerHTML = `<option value="">${t('st_all')}</option>` + ishOpts; fIshuv.value = prevFI;
+      mProduct.innerHTML = state.products.map(p => `<option value="${p}">${p}</option>`).join('');
+      const currentRows = [...document.querySelectorAll('#orderItemsContainer .order-item-row')].map(r => ({ prod: r.querySelector('.item-product').value, qty: r.querySelector('.item-qty').value }));
+      if (!currentRows.length) resetOrderItemsContainer();
+      else { document.getElementById('orderItemsContainer').innerHTML = ''; currentRows.forEach(r => addOrderItemRow(r.prod, r.qty)); }
+      cfgCountryCode.value = state.countryCode || '972'; cfgWaTemplate.value = state.waTemplate; cfgIshuvim.value = state.ishuvim.join(', '); cfgProducts.value = state.products.join(', ');
+      applyTheme(state.theme, state.themeId); updateRangeButtons(); renderConsolidated(); renderOrders(); renderClients(); setSyncBadge(cloudStatusKey);
     }
 
     normalizeExistingData();
     resetOrderItemsContainer();
     changeLang(curLang);
-    loadCloud();
+    loadCloud(true);
+
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) loadCloud(true); });
+    setInterval(() => { if (!document.hidden) loadCloud(false); }, 25000);
   </script>
 </body>
 </html>
