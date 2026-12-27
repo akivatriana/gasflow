@@ -71,7 +71,6 @@
   </style>
 </head>
 <body class="text-slate-800 font-sans min-h-screen pb-8">
-  <!-- Banner superior de cuenta regresiva al entregar -->
   <div id="deliveryCountdownBanner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white px-3.5 py-2.5 rounded-2xl shadow-2xl border border-white/15 flex items-center gap-2.5 text-xs sm:text-sm backdrop-blur max-w-[95vw]">
     <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-400 text-slate-950 font-extrabold tabular-nums shrink-0" id="deliveryCountdownNum">5</span>
     <span id="deliveryCountdownText" class="font-medium truncate"></span>
@@ -79,7 +78,6 @@
     <button type="button" onclick="finishDeliveryGraceNow()" class="ios-press bg-emerald-400 text-slate-950 px-2.5 py-1 rounded-xl text-xs font-bold whitespace-nowrap shrink-0" data-i18n="btn_hide_now"></button>
   </div>
 
-  <!-- Modal Elegir Vehículo al Entregar -->
   <div id="deliverVehicleModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="surface-card w-full max-w-md rounded-2xl p-5 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
@@ -95,7 +93,6 @@
     </div>
   </div>
 
-  <!-- Modal Editar Pedido -->
   <div id="editOrderModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
     <div class="surface-card w-full max-w-2xl rounded-2xl p-5 sm:p-6 space-y-4 my-auto">
       <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -160,7 +157,6 @@
     </div>
   </div>
 
-  <!-- Header -->
   <header class="bg-primary text-white shadow-lg sticky top-0 z-30 border-b border-white/15">
     <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
       <div class="flex items-center justify-between sm:justify-start gap-2.5 min-w-0 w-full sm:w-auto">
@@ -208,7 +204,6 @@
   </header>
 
   <main class="max-w-7xl mx-auto px-3 sm:px-5 pt-4 sm:pt-6 space-y-5 sm:space-y-6">
-    <!-- DASHBOARD -->
     <section id="tab-dashboard" class="tab-panel space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -314,7 +309,6 @@
       </div>
     </section>
 
-    <!-- NUEVO PEDIDO -->
     <section id="tab-orders_new" class="tab-panel hidden">
       <div class="surface-card p-5 sm:p-7 rounded-2xl max-w-2xl mx-auto">
         <h2 class="text-lg sm:text-xl font-extrabold mb-4 text-slate-900" data-i18n="new_order_title"></h2>
@@ -356,7 +350,6 @@
       </div>
     </section>
 
-    <!-- DESPACHOS -->
     <section id="tab-dispatch" class="tab-panel hidden space-y-4">
       <div class="surface-card p-4 rounded-2xl grid grid-cols-2 sm:flex sm:flex-wrap gap-3 items-end">
         <div class="col-span-2 sm:col-auto sm:min-w-[160px]">
@@ -382,7 +375,6 @@
       <div id="ordersList" class="space-y-6"></div>
     </section>
 
-    <!-- CLIENTES -->
     <section id="tab-clients" class="tab-panel hidden space-y-4">
       <div class="surface-card p-4 sm:p-5 rounded-2xl space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -421,7 +413,6 @@
       </div>
     </section>
 
-    <!-- REPORTES GRÁFICOS Y COMPARTIBLES -->
     <section id="tab-reports" class="tab-panel hidden space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -459,7 +450,6 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <!-- Gráfico Referencias más entregadas -->
         <div class="surface-card rounded-2xl p-5 space-y-4">
           <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
@@ -471,7 +461,6 @@
           <div id="reportRefsChart" class="space-y-3"></div>
         </div>
 
-        <!-- Gráfico Dona / Distribución Gestión por Ishuv -->
         <div class="surface-card rounded-2xl p-5 space-y-4">
           <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
@@ -484,7 +473,6 @@
         </div>
       </div>
 
-      <!-- Gráfico Comparativo Apilado por Ishuv -->
       <div class="surface-card rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
@@ -500,7 +488,6 @@
         <div id="reportIshuvBars" class="space-y-3.5"></div>
       </div>
 
-      <!-- Resumen listo para compartir -->
       <div class="surface-card rounded-2xl p-5 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <h3 class="font-extrabold text-sm text-slate-900" data-i18n="rep_share_preview"></h3>
@@ -510,7 +497,6 @@
       </div>
     </section>
 
-    <!-- INVENTARIO (3 VEHÍCULOS / ALMACENES - OCULTO EN NAV) -->
     <section id="tab-inventory" class="tab-panel hidden space-y-4">
       <div class="surface-card p-4 sm:p-5 rounded-2xl space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -529,10 +515,8 @@
         </div>
       </div>
 
-      <!-- 3 Vehículos interactivos -->
       <div id="vehiclesGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
 
-      <!-- Totales globales + Kardex -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div class="lg:col-span-2 surface-card p-4 sm:p-5 rounded-2xl space-y-3">
           <h3 class="font-bold text-sm text-slate-900">Stock Total Consolidado (3 Vehículos)</h3>
@@ -545,7 +529,6 @@
       </div>
     </section>
 
-    <!-- EXCEL -->
     <section id="tab-excel" class="tab-panel hidden">
       <div class="surface-card p-6 rounded-2xl max-w-2xl mx-auto space-y-4">
         <h2 class="text-lg font-extrabold text-slate-900" data-i18n="excel_title"></h2>
@@ -560,7 +543,6 @@
       </div>
     </section>
 
-    <!-- CONFIGURACIÓN -->
     <section id="tab-config" class="tab-panel hidden space-y-4">
       <div class="surface-card p-4 sm:p-5 rounded-2xl space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -588,7 +570,6 @@
       </div>
     </section>
 
-    <!-- LOG DE ERRORES -->
     <section id="tab-logs" class="tab-panel hidden space-y-4">
       <div class="surface-card p-4 sm:p-5 rounded-2xl space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -932,9 +913,10 @@
     }
 
     async function postStateToCloud(payloadState) {
+      const orders = Array.isArray(payloadState.orders) ? payloadState.orders : [];
       const compactPayload = {
         action: 'saveState',
-        orders: Array.isArray(payloadState.orders) ? payloadState.orders : [],
+        orders,
         clients: payloadState.clients || {},
         deletedOrderIds: payloadState.deletedOrderIds || {},
         deletedClientKeys: payloadState.deletedClientKeys || {},
@@ -950,24 +932,40 @@
         updatedAt: Date.now()
       };
       const body = JSON.stringify(compactPayload);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 14000);
       try {
         const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body
+          body,
+          signal: controller.signal
         });
+        clearTimeout(timer);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        pushLog('INFO', 'postStateToCloud', `POST confirmado (${compactPayload.orders.length} pedidos, ${body.length} bytes)`);
+        const respText = await res.text();
+        pushLog('INFO', 'postStateToCloud', `POST (${orders.length} pedidos, ${body.length} bytes)`, respText.slice(0, 300));
         return true;
-      } catch (_) {
-        await fetch(API_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body
-        });
-        pushLog('WARN', 'postStateToCloud', `POST enviado en modo no-cors (${compactPayload.orders.length} pedidos)`);
-        return true;
+      } catch (err) {
+        clearTimeout(timer);
+        if (!navigator.onLine) throw err;
+        const fallbackCtrl = new AbortController();
+        const fallbackTimer = setTimeout(() => fallbackCtrl.abort(), 14000);
+        try {
+          await fetch(API_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body,
+            signal: fallbackCtrl.signal
+          });
+          clearTimeout(fallbackTimer);
+          pushLog('WARN', 'postStateToCloud', `POST enviado en modo no-cors (${orders.length} pedidos)`, err.message || String(err));
+          return true;
+        } catch (fallbackErr) {
+          clearTimeout(fallbackTimer);
+          throw fallbackErr;
+        }
       }
     }
 
@@ -1039,13 +1037,19 @@
           const delClients = { ...(data.deletedClientKeys || {}), ...(state.deletedClientKeys || {}) };
           const hasPendingLocal = dirtyLocal || localStorage.getItem(PENDING_SYNC_KEY) === '1';
 
-          const baseOrders = hasPendingLocal ? mergeOrders(state.orders, data.orders, delOrders) : data.orders;
+          const remoteIds = new Set((data.orders || []).map(o => o.id));
+          const missingRecentLocal = (state.orders || []).some(
+            o => !remoteIds.has(o.id) && (Date.now() - Number(o.updatedAt || 0)) < 10 * 60 * 1000
+          );
+          const shouldMerge = hasPendingLocal || missingRecentLocal;
+          pushLog('INFO', 'loadCloud', `GET recibió ${data.orders.length} pedidos (local: ${state.orders.length}, merge=${shouldMerge})`);
+          const baseOrders = shouldMerge ? mergeOrders(state.orders, data.orders, delOrders) : data.orders;
 
           state = {
             ...defaultState,
             ...data,
             orders: baseOrders,
-            clients: hasPendingLocal ? mergeClients(state.clients, data.clients, delClients) : (data.clients || {}),
+            clients: shouldMerge ? mergeClients(state.clients, data.clients, delClients) : (data.clients || {}),
             deletedOrderIds: delOrders,
             deletedClientKeys: delClients,
             countryCode: normalizePhone(data.countryCode || state.countryCode) || '972',
@@ -1053,7 +1057,7 @@
             themeId: state.themeId || data.themeId || 'ocean',
             vehicleStock: data.vehicleStock || state.vehicleStock || defaultState.vehicleStock,
             stock: { ...defaultState.stock, ...(data.stock || {}) },
-            kardex: hasPendingLocal ? mergeKardex(state.kardex, data.kardex) : (data.kardex || []),
+            kardex: shouldMerge ? mergeKardex(state.kardex, data.kardex) : (data.kardex || []),
             ishuvim: Array.isArray(data.ishuvim) && data.ishuvim.length ? data.ishuvim : defaultState.ishuvim,
             products: Array.isArray(data.products) && data.products.length ? data.products : defaultState.products
           };
@@ -1116,7 +1120,6 @@
     function getFilteredClients() { const qRaw = String(clientSearch.value || '').toLowerCase().trim(), qDigits = normalizePhone(qRaw); return Object.entries(state.clients || {}).filter(([k, c]) => { if (!qRaw) return true; const phone = normalizePhone((c && c.phone) || k), name = extractClientName(c).toLowerCase(), ishuv = String((c && c.ishuv) || '').toLowerCase(); return (qDigits && phone.includes(qDigits)) || name.includes(qRaw) || ishuv.includes(qRaw); }).sort((a, b) => extractClientName(a[1]).localeCompare(extractClientName(b[1]))); }
     function renderClients() { updateClientSelectionBar(); const rows = getFilteredClients(), allChk = document.getElementById('selectAllClients'); if (allChk) allChk.checked = rows.length > 0 && rows.every(([k]) => selectedClientKeys.has(k)); clientsTable.innerHTML = rows.map(([k, c]) => { const checked = selectedClientKeys.has(k) ? 'checked' : '', name = extractClientName(c), phone = toLocalPhone(c.phone || k); return `<tr class="hover:bg-slate-50/80"><td class="${clientSelectMode ? '' : 'hidden'} px-3 py-2.5 text-center"><input type="checkbox" ${checked} onchange="toggleClientCheckbox('${k}', this.checked)" /></td><td class="px-4 py-2.5 font-mono text-xs whitespace-nowrap">${phone}</td><td class="px-4 py-2.5 font-semibold text-slate-900">${name || `<span class="text-amber-600 text-xs">${t('missing_name')}</span>`}</td><td class="px-4 py-2.5 whitespace-nowrap">${c.ishuv || ''}</td><td class="px-4 py-2.5">${c.address || ''}</td><td class="px-4 py-2.5 text-end space-x-1 whitespace-nowrap"><button onclick="editClient('${k}')" class="ios-press bg-slate-200 text-slate-800 px-2.5 py-1 rounded-lg text-xs font-semibold">${t('btn_edit')}</button><button onclick="useClientInOrder('${k}')" class="ios-press bg-primary text-white px-2.5 py-1 rounded-lg text-xs font-semibold">${t('btn_use')}</button><button onclick="deleteClient('${k}')" class="ios-press bg-rose-600 text-white px-2.5 py-1 rounded-lg text-xs font-semibold">${t('btn_delete')}</button></td></tr>`; }).join('') || `<tr><td colspan="${clientSelectMode ? 6 : 5}" class="px-4 py-6 text-center text-slate-400">${t('empty_clients')}</td></tr>`; }
 
-    /* REPORTES GRÁFICOS */
     function getReportOrders() {
       const rng = document.getElementById('rRange')?.value || 'all';
       const st = document.getElementById('rStatus')?.value || 'delivered';
@@ -1371,6 +1374,7 @@
 
     normalizeExistingData(); resetOrderItemsContainer(); changeLang(curLang); loadCloud(false);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !dirtyLocal) loadCloud(false); });
+    window.addEventListener('online', () => { if (dirtyLocal) syncCloudSafe(false); else loadCloud(false); });
     setInterval(() => { if (!document.hidden && !isSyncingCloud && !dirtyLocal) loadCloud(false); }, 60000);
   </script>
 </body>
