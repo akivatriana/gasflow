@@ -627,6 +627,8 @@
 
     let cloudStatusKey = 'sync_loading';
     let isSyncingCloud = false;
+    let saveSeq = 0;
+    let lastLocalWriteAt = 0;
     let dirtyLocal = localStorage.getItem(PENDING_SYNC_KEY) === '1';
     let lastCloudOrdersCount = 0;
     let pendingDeliverOrderId = null;
@@ -735,7 +737,7 @@
       state.vehicleStock[fromVehicleId][product] = avail - 1;
       state.vehicleStock[toVehicleId][product] = Number(state.vehicleStock[toVehicleId][product] || 0) + 1;
       recomputeTotalStockFromVehicles();
-      state.kardex.unshift({ date: new Date().toLocaleString(), typeKey: 'mov_transfer', ref: `${getVehicleName(fromVehicleId)} → ${getVehicleName(toVehicleId)}`, prod, qty: 1 });
+      state.kardex.unshift({ date: new Date().toLocaleString(), typeKey: 'mov_transfer', ref: `${getVehicleName(fromVehicleId)} → ${getVehicleName(toVehicleId)}`, prod: product, qty: 1 });
       document.getElementById('invTransferFeedback').textContent = `1 ${product}: ${getVehicleName(fromVehicleId)} → ${getVehicleName(toVehicleId)}`;
       save({ pushFirst: true });
     }
@@ -899,13 +901,34 @@
       return out.slice(0, 300);
     }
 
-    async function fetchRemoteState() {
-      const url = `${API_URL}${API_URL.includes('?') ? '&' : '?'}_t=${Date.now()}`;
-      const res = await fetch(url, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const text = await res.text();
-      let data; try { data = JSON.parse(text); } catch (e) { pushLog('ERROR', 'fetchRemoteState', 'Respuesta GET no es JSON válido', text.slice(0, 400)); throw e; }
-      return (data && Array.isArray(data.orders)) ? data : null;
+    async function fetchRemoteState(retries = 2) {
+      let lastErr;
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 12000);
+        try {
+          const url = `${API_URL}${API_URL.includes('?') ? '&' : '?'}_t=${Date.now()}`;
+          const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+          clearTimeout(timer);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const text = await res.text();
+          let data;
+          try {
+            data = JSON.parse(text);
+          } catch (e) {
+            pushLog('ERROR', 'fetchRemoteState', 'Respuesta GET no es JSON válido', text.slice(0, 400));
+            throw e;
+          }
+          return (data && Array.isArray(data.orders)) ? data : null;
+        } catch (e) {
+          clearTimeout(timer);
+          lastErr = e;
+          if (attempt < retries) {
+            await new Promise(r => setTimeout(r, 900 * (attempt + 1)));
+          }
+        }
+      }
+      throw lastErr;
     }
 
     async function postStateToCloud(payloadState) {
@@ -950,8 +973,11 @@
 
     async function syncCloudSafe(forcePullFirst = false) {
       if (!hasCloudApi()) { setSyncBadge('sync_local'); return; }
+      const sentSeq = saveSeq;
       if (isSyncingCloud) { markDirtyLocal(); return; }
-      isSyncingCloud = true; setSyncBadge('sync_saving');
+      isSyncingCloud = true;
+      setSyncBadge('sync_saving');
+      let ok = false;
       try {
         if (forcePullFirst) {
           const remote = await fetchRemoteState();
@@ -969,7 +995,7 @@
         }
         await postStateToCloud(state);
         lastCloudOrdersCount = state.orders.length;
-        clearDirtyLocal();
+        ok = true;
         setSyncBadge('sync_ok');
       } catch (err) {
         pushLog('ERROR', 'syncCloudSafe', 'Falló el envío POST a la nube', err.message || String(err));
@@ -977,16 +1003,20 @@
         setSyncBadge('sync_err');
       } finally {
         isSyncingCloud = false;
-        if (localStorage.getItem(PENDING_SYNC_KEY) === '1' && dirtyLocal) {
-          setTimeout(() => syncCloudSafe(false), 2000);
+        if (ok && sentSeq === saveSeq) {
+          clearDirtyLocal();
+        } else if (sentSeq !== saveSeq) {
+          setTimeout(() => syncCloudSafe(false), 600);
         }
       }
     }
 
-    function manualCloudSync() { loadCloud(false); }
+    function manualCloudSync() { loadCloud(false, true); }
 
     function save(options = { pushFirst: false }) {
       normalizeExistingData();
+      saveSeq += 1;
+      lastLocalWriteAt = Date.now();
       localStorage.setItem('gasflow_sd', JSON.stringify(state));
       localStorage.setItem('gasflow_theme', state.theme);
       markDirtyLocal();
@@ -996,13 +1026,15 @@
       }
     }
 
-    async function loadCloud(pushPendingIfAny = false) {
+    async function loadCloud(pushPendingIfAny = false, force = false) {
       if (!hasCloudApi()) { setSyncBadge('sync_local'); return; }
       if (isSyncingCloud) return;
+      if (!force && (dirtyLocal || (Date.now() - lastLocalWriteAt) < 4000)) return;
       setSyncBadge('sync_loading');
       try {
         const data = await fetchRemoteState();
         if (data) {
+          if (!force && (dirtyLocal || (Date.now() - lastLocalWriteAt) < 4000)) return;
           const delOrders = { ...(data.deletedOrderIds || {}), ...(state.deletedOrderIds || {}) };
           const delClients = { ...(data.deletedClientKeys || {}), ...(state.deletedClientKeys || {}) };
           const hasPendingLocal = dirtyLocal || localStorage.getItem(PENDING_SYNC_KEY) === '1';
@@ -1283,7 +1315,7 @@
 
     function openDeliverVehicleModal(orderId) { const o = state.orders.find(x => x.id === orderId); if (!o || o.delivered) return; pendingDeliverOrderId = orderId; document.getElementById('deliverVehicleOrderInfo').textContent = `${o.client} • ${normalizeOrderItems(o).map(it => `${it.product} ×${it.qty}`).join(', ')}`; const lastV = localStorage.getItem(LAST_VEHICLE_KEY) || o.deliveredVehicle || 'van_white'; ensureVehicleStock(); document.getElementById('deliverVehicleOptions').innerHTML = VEHICLES.map(v => { const itemsSummary = normalizeOrderItems(o).map(it => `${it.product}: ${Number(state.vehicleStock[v.id]?.[it.product] || 0)}`).join(' | '); return `<label class="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer"><span class="flex items-center gap-2 text-xs font-bold text-slate-900"><input type="radio" name="deliverVehicleChoice" value="${v.id}" ${v.id === lastV ? 'checked' : ''} /><span>${escapeHtml(v.name)}</span></span><span class="text-[11px] text-slate-500">${escapeHtml(itemsSummary)}</span></label>`; }).join(''); document.getElementById('deliverVehicleModal').classList.remove('hidden'); }
     function closeDeliverVehicleModal() { pendingDeliverOrderId = null; document.getElementById('deliverVehicleModal').classList.add('hidden'); }
-    function confirmDeliverWithVehicle() { const id = pendingDeliverOrderId; const chosen = document.querySelector('input[name="deliverVehicleChoice"]:checked')?.value || 'van_white'; closeDeliverVehicleModal(); const o = state.orders.find(x => x.id === id); if (!o || o.delivered) return; localStorage.setItem(LAST_VEHICLE_KEY, chosen); ensureVehicleStock(); o.delivered = true; o.deliveredVehicle = chosen; o.updatedAt = Date.now(); normalizeOrderItems(o).forEach(it => { state.vehicleStock[chosen][it.product] = Number(state.vehicleStock[chosen][it.product] || 0) - it.qty; state.kardex.unshift({ date: new Date().toLocaleString(), typeKey: 'mov_out', ref: `${o.id} (${getVehicleName(chosen)})`, prod: it.product, qty: -it.qty }); }); recomputeTotalStockFromVehicles(); normalizeExistingData(); localStorage.setItem('gasflow_sd', JSON.stringify(state)); markDirtyLocal(); renderKpisAndStock(); renderConsolidated(); renderClients(); renderReports(); syncCloudSafe(false); startDeliveryCountdown(o.id, o.client); }
+    function confirmDeliverWithVehicle() { const id = pendingDeliverOrderId; const chosen = document.querySelector('input[name="deliverVehicleChoice"]:checked')?.value || 'van_white'; closeDeliverVehicleModal(); const o = state.orders.find(x => x.id === id); if (!o || o.delivered) return; localStorage.setItem(LAST_VEHICLE_KEY, chosen); ensureVehicleStock(); o.delivered = true; o.deliveredVehicle = chosen; o.updatedAt = Date.now(); normalizeOrderItems(o).forEach(it => { state.vehicleStock[chosen][it.product] = Number(state.vehicleStock[chosen][it.product] || 0) - it.qty; state.kardex.unshift({ date: new Date().toLocaleString(), typeKey: 'mov_out', ref: `${o.id} (${getVehicleName(chosen)})`, prod: it.product, qty: -it.qty }); }); recomputeTotalStockFromVehicles(); normalizeExistingData(); saveSeq += 1; lastLocalWriteAt = Date.now(); localStorage.setItem('gasflow_sd', JSON.stringify(state)); markDirtyLocal(); renderKpisAndStock(); renderConsolidated(); renderClients(); renderReports(); syncCloudSafe(false); startDeliveryCountdown(o.id, o.client); }
 
     function openEditOrderModal(id) { const o = state.orders.find(x => x.id === id); if (!o) return; document.getElementById('editOrderId').value = o.id; document.getElementById('editOrderIdLabel').textContent = `#${o.id}`; document.getElementById('editPhone').value = toLocalPhone(o.phone); document.getElementById('editClient').value = o.client || ''; document.getElementById('editAddress').value = o.address || ''; document.getElementById('editDate').value = o.date || new Date().toISOString().slice(0, 10); document.getElementById('editDelivered').checked = Boolean(o.delivered); document.getElementById('editPaid').checked = Boolean(o.paid); const vSel = document.getElementById('editVehicle'); const curV = o.deliveredVehicle || localStorage.getItem(LAST_VEHICLE_KEY) || 'van_white'; vSel.innerHTML = VEHICLES.map(v => `<option value="${v.id}" ${v.id === curV ? 'selected' : ''}>${escapeHtml(v.name)}</option>`).join(''); const ishSel = document.getElementById('editIshuv'); const ishList = state.ishuvim.includes(o.ishuv) ? state.ishuvim : [o.ishuv, ...state.ishuvim].filter(Boolean); ishSel.innerHTML = ishList.map(i => `<option value="${escapeHtml(i)}" ${i === o.ishuv ? 'selected' : ''}>${escapeHtml(i)}</option>`).join(''); const container = document.getElementById('editOrderItemsContainer'); container.innerHTML = ''; normalizeOrderItems(o).forEach(it => addEditOrderItemRow(it.product, it.qty)); document.getElementById('editOrderModal').classList.remove('hidden'); }
     function closeEditOrderModal() { document.getElementById('editOrderModal').classList.add('hidden'); }
