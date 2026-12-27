@@ -27,6 +27,32 @@
       box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.14);
     }
 
+    /* Tema oscuro tipo Reportes 3D de referencia */
+    .report-dark-hero {
+      background: linear-gradient(125deg, #241975 0%, #191d5e 45%, #0d3a5c 100%);
+      border: 1px solid rgba(129, 140, 248, 0.25);
+      box-shadow: 0 20px 45px -20px rgba(2, 6, 23, 0.65);
+    }
+    .report-dark-card {
+      background: #141932;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: 0 18px 36px -22px rgba(2, 6, 23, 0.75);
+    }
+    .report-kpi-glow {
+      position: relative;
+      background: rgba(15, 23, 42, 0.42);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+    .report-kpi-glow::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--kpi-grad, linear-gradient(90deg, #38bdf8, #818cf8));
+    }
+
     .ios-press {
       transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease, background-color 140ms ease, filter 140ms ease;
       -webkit-tap-highlight-color: transparent;
@@ -54,62 +80,17 @@
       box-shadow: 0 0 0 3px rgba(10, 110, 209, 0.14);
       outline: none;
     }
+    .report-dark-hero select, .report-dark-card select {
+      background-color: rgba(15, 23, 42, 0.72);
+      color: #f8fafc;
+      border-color: rgba(148, 163, 184, 0.32);
+    }
 
-    /* Dinámica 3D: convergencia desde punto lejano al centro */
     @keyframes reportPulse {
       0% { transform: translateY(10px) scale(0.985); opacity: 0.35; }
       100% { transform: translateY(0) scale(1); opacity: 1; }
     }
-    .report-recalc { animation: reportPulse 480ms cubic-bezier(0.22, 1, 0.36, 1); }
-
-    .bar-fill-anim {
-      transition: width 720ms cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: width;
-    }
-
-    @keyframes bar3dConverge {
-      0% {
-        opacity: 0;
-        transform: translate(var(--fly-x, 0px), var(--fly-y, 90px)) scale(0.45);
-      }
-      70% {
-        opacity: 1;
-        transform: translate(0px, -3px) scale(1.03);
-      }
-      100% {
-        opacity: 1;
-        transform: translate(0px, 0px) scale(1);
-      }
-    }
-    .bar-3d-item {
-      animation: bar3dConverge 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
-      transform-box: fill-box;
-      transform-origin: center bottom;
-    }
-
-    @keyframes sliceConverge {
-      0% {
-        opacity: 0;
-        transform: translate(var(--slice-tx, 0px), var(--slice-ty, 0px)) scale(0.35);
-      }
-      75% {
-        opacity: 1;
-        transform: translate(calc(var(--slice-tx, 0px) * -0.08), calc(var(--slice-ty, 0px) * -0.08)) scale(1.04);
-      }
-      100% {
-        opacity: 1;
-        transform: translate(0px, 0px) scale(1);
-      }
-    }
-    .pie-3d-slice {
-      animation: sliceConverge 860ms cubic-bezier(0.16, 1, 0.3, 1) both;
-      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), filter 200ms ease;
-      cursor: pointer;
-    }
-    .pie-3d-slice:hover {
-      filter: brightness(1.08) drop-shadow(0 8px 14px rgba(15, 23, 42, 0.24));
-    }
-
+    .report-recalc { animation: reportPulse 420ms cubic-bezier(0.22, 1, 0.36, 1); }
     .live-dot {
       width: 8px; height: 8px; border-radius: 9999px;
       background: #10b981;
@@ -438,128 +419,136 @@
         </div>
       </section>
 
-      <section id="tab-reports" class="tab-panel hidden space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div class="flex items-center gap-2">
-              <h2 class="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900" data-i18n="reports_title"></h2>
-              <span class="inline-flex items-center gap-1.5 text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                <span class="live-dot"></span>
-                <span data-i18n="rep_live_badge"></span>
-              </span>
-            </div>
-            <p class="text-xs text-slate-500 mt-0.5" data-i18n="reports_subtitle"></p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="triggerReportRecalc(true)" class="ios-press border border-slate-300 bg-white text-slate-800 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold" data-i18n="btn_recalc"></button>
-            <button type="button" onclick="copyReportSummary()" class="ios-press bg-slate-900 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold" data-i18n="btn_copy_report"></button>
-            <button type="button" onclick="shareReportWhatsApp()" class="ios-press bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold" data-i18n="btn_share_wa"></button>
-          </div>
-        </div>
-
-        <div class="surface-card rounded-2xl p-4 flex flex-wrap gap-3 items-end">
-          <div class="min-w-[130px]">
-            <label class="block text-xs font-bold text-slate-600 mb-1" data-i18n="lbl_range"></label>
-            <select id="rRange" onchange="renderReports(true)" class="w-full border rounded-xl px-3 py-2 text-sm">
-              <option value="all" data-i18n="rng_all"></option>
-              <option value="today" data-i18n="rng_today"></option>
-              <option value="week" data-i18n="rng_week"></option>
-              <option value="month" data-i18n="rng_month"></option>
-              <option value="year" data-i18n="rng_year"></option>
-            </select>
-          </div>
-          <div class="min-w-[145px]">
-            <label class="block text-xs font-bold text-slate-600 mb-1" data-i18n="lbl_status"></label>
-            <select id="rStatus" onchange="renderReports(true)" class="w-full border rounded-xl px-3 py-2 text-sm">
-              <option value="delivered" data-i18n="st_delivered"></option>
-              <option value="all" data-i18n="st_all"></option>
-              <option value="pending" data-i18n="st_pending"></option>
-              <option value="unpaid" data-i18n="st_unpaid"></option>
-              <option value="paid" data-i18n="st_paid"></option>
-            </select>
-          </div>
-          <div class="min-w-[155px]">
-            <label class="block text-xs font-bold text-slate-600 mb-1" data-i18n="lbl_filter_ishuv"></label>
-            <select id="rIshuv" onchange="renderReports(true)" class="w-full border rounded-xl px-3 py-2 text-sm"></select>
-          </div>
-          <div id="reportFeedback" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-2 rounded-xl hidden"></div>
-        </div>
-
+      <!-- REPORTES 3D OSCURO (DISEÑO DE REFERENCIA) -->
+      <section id="tab-reports" class="tab-panel hidden space-y-5 text-slate-100">
         <div id="reportsAnimShell" class="space-y-5">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-            <div class="surface-card rounded-2xl p-4 border-s-4 border-primary">
-              <div class="text-[11px] font-bold uppercase text-slate-500" data-i18n="kpi_total"></div>
-              <div id="repKpiOrders" class="text-2xl sm:text-3xl font-black text-slate-900 mt-1 tabular-nums">0</div>
-              <div id="repKpiOrdersSub" class="text-[11px] text-slate-400 mt-1"></div>
-            </div>
-            <div class="surface-card rounded-2xl p-4 border-s-4 border-emerald-500">
-              <div class="text-[11px] font-bold uppercase text-slate-500" data-i18n="group_cylinders"></div>
-              <div id="repKpiCyl" class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1 tabular-nums">0</div>
-              <div id="repKpiAvg" class="text-[11px] text-slate-400 mt-1"></div>
-            </div>
-            <div class="surface-card rounded-2xl p-4 border-s-4 border-teal-600">
-              <div class="text-[11px] font-bold uppercase text-slate-500" data-i18n="kpi_paid"></div>
-              <div id="repKpiPaidPct" class="text-2xl sm:text-3xl font-black text-teal-700 mt-1 tabular-nums">0%</div>
-              <div id="repKpiPaidSub" class="text-[11px] text-slate-400 mt-1"></div>
-            </div>
-          </div>
-
-          <div class="surface-card rounded-2xl p-5 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div class="report-dark-hero rounded-3xl p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 class="font-extrabold text-sm sm:text-base text-slate-900" data-i18n="rep_trend_title"></h3>
-                <p class="text-[11px] text-slate-500" data-i18n="rep_trend_hint"></p>
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  <h2 class="text-xl sm:text-2xl font-black tracking-tight text-white" data-i18n="reports_title"></h2>
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 px-2.5 py-0.5 rounded-full">
+                    <span class="live-dot"></span>
+                    <span data-i18n="rep_live_badge"></span>
+                  </span>
+                </div>
+                <p id="repCalcStamp" class="text-xs text-slate-300/85 mt-1"></p>
               </div>
-              <div id="repTrendHover" class="text-xs font-bold text-primary bg-blue-50 px-3 py-1 rounded-full tabular-nums">—</div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="triggerReportRecalc(true)" class="ios-press bg-indigo-500 hover:bg-indigo-400 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow" data-i18n="btn_recalc"></button>
+                <button type="button" onclick="copyReportSummary()" class="ios-press bg-slate-700/90 hover:bg-slate-600 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold" data-i18n="btn_copy_report"></button>
+                <button type="button" onclick="shareReportWhatsApp()" class="ios-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold" data-i18n="btn_share_wa"></button>
+              </div>
             </div>
-            <div id="reportTrendChart" class="w-full overflow-x-auto"></div>
+
+            <div class="flex flex-wrap items-center gap-2.5 border-b border-cyan-400/40 pb-3">
+              <select id="rRange" onchange="renderReports(true)" class="border rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold">
+                <option value="all" data-i18n="rng_all"></option>
+                <option value="today" data-i18n="rng_today"></option>
+                <option value="week" data-i18n="rng_week"></option>
+                <option value="month" data-i18n="rng_month"></option>
+                <option value="year" data-i18n="rng_year"></option>
+              </select>
+              <select id="rStatus" onchange="renderReports(true)" class="border rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold">
+                <option value="delivered" data-i18n="st_delivered"></option>
+                <option value="all" data-i18n="st_all"></option>
+                <option value="pending" data-i18n="st_pending"></option>
+                <option value="unpaid" data-i18n="st_unpaid"></option>
+                <option value="paid" data-i18n="st_paid"></option>
+              </select>
+              <select id="rIshuv" onchange="renderReports(true)" class="border rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold"></select>
+              <div id="reportFeedback" class="text-xs font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-3 py-1.5 rounded-lg hidden"></div>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div class="report-kpi-glow p-4" style="--kpi-grad:linear-gradient(90deg,#38bdf8,#818cf8)">
+                <div class="text-xs font-semibold text-slate-300" data-i18n="kpi_total"></div>
+                <div id="repKpiOrders" class="text-3xl sm:text-4xl font-black text-sky-400 mt-1 tabular-nums">0</div>
+              </div>
+              <div class="report-kpi-glow p-4" style="--kpi-grad:linear-gradient(90deg,#a78bfa,#ec4899)">
+                <div class="text-xs font-semibold text-slate-300" data-i18n="group_cylinders"></div>
+                <div id="repKpiCyl" class="text-3xl sm:text-4xl font-black text-purple-400 mt-1 tabular-nums">0</div>
+              </div>
+              <div class="report-kpi-glow p-4" style="--kpi-grad:linear-gradient(90deg,#34d399,#2dd4bf)">
+                <div class="text-xs font-semibold text-slate-300" data-i18n="badge_delivered"></div>
+                <div id="repKpiDelivPct" class="text-3xl sm:text-4xl font-black text-emerald-400 mt-1 tabular-nums">0%</div>
+              </div>
+              <div class="report-kpi-glow p-4" style="--kpi-grad:linear-gradient(90deg,#fbbf24,#f97316)">
+                <div class="text-xs font-semibold text-slate-300" data-i18n="kpi_paid"></div>
+                <div id="repKpiPaidPct" class="text-3xl sm:text-4xl font-black text-amber-400 mt-1 tabular-nums">0%</div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-slate-950/45 border border-white/10 p-4 sm:p-5 space-y-2.5">
+              <div class="text-sm font-extrabold text-white" data-i18n="rep_highlights_title"></div>
+              <div class="divide-y divide-white/10 text-xs sm:text-sm">
+                <div class="py-2 flex items-center justify-between gap-4">
+                  <span class="text-slate-300" data-i18n="rep_top_ishuv_lbl"></span>
+                  <span id="repTopIshuvVal" class="font-extrabold text-white text-end">—</span>
+                </div>
+                <div class="py-2 flex items-center justify-between gap-4">
+                  <span class="text-slate-300" data-i18n="rep_top_prod_lbl"></span>
+                  <span id="repTopProdVal" class="font-extrabold text-white text-end">—</span>
+                </div>
+                <div class="py-2 flex items-center justify-between gap-4">
+                  <span class="text-slate-300" data-i18n="rep_pending_lbl"></span>
+                  <span id="repPendingVal" class="font-extrabold text-white tabular-nums">0</span>
+                </div>
+                <div class="py-2 flex items-center justify-between gap-4">
+                  <span class="text-slate-300" data-i18n="rep_unpaid_lbl"></span>
+                  <span id="repUnpaidVal" class="font-extrabold text-white tabular-nums">0</span>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div class="surface-card rounded-2xl p-5 space-y-4">
-              <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                <div>
-                  <h3 class="font-extrabold text-sm sm:text-base text-slate-900" data-i18n="rep_top_refs"></h3>
-                  <p class="text-[11px] text-slate-500" data-i18n="rep_top_refs_hint"></p>
-                </div>
-                <span id="repTotalRefsBadge" class="text-xs font-extrabold bg-blue-50 text-primary px-3 py-1 rounded-full tabular-nums">0</span>
-              </div>
-              <div id="reportRefsChart" class="space-y-3"></div>
-            </div>
-
-            <div class="surface-card rounded-2xl p-5 space-y-4">
-              <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                <div>
-                  <h3 class="font-extrabold text-sm sm:text-base text-slate-900" data-i18n="rep_ishuv_donut"></h3>
-                  <p class="text-[11px] text-slate-500" data-i18n="rep_ishuv_donut_hint"></p>
-                </div>
-                <span id="repTotalOrdersBadge" class="text-xs font-extrabold bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full tabular-nums">0</span>
-              </div>
-              <div id="reportDonutWrap" class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center"></div>
-            </div>
-          </div>
-
-          <div class="surface-card rounded-2xl p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div class="report-dark-card rounded-3xl p-5 sm:p-6 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 class="font-extrabold text-sm sm:text-base text-slate-900" data-i18n="rep_ishuv_bars"></h3>
-                <p class="text-[11px] text-slate-500" data-i18n="rep_ishuv_bars_hint"></p>
+                <h3 class="text-base sm:text-lg font-extrabold text-white" data-i18n="rep_ishuv_bars"></h3>
+                <p class="text-xs text-slate-400" data-i18n="rep_drag_hint"></p>
               </div>
-              <div class="flex flex-wrap gap-3 text-[11px] font-bold">
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span><span data-i18n="kpi_paid"></span></span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span><span data-i18n="kpi_unpaid"></span></span>
+              <div class="flex flex-wrap gap-4 text-xs font-semibold text-slate-200">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span><span data-i18n="kpi_paid"></span></span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span><span data-i18n="kpi_unpaid"></span></span>
                 <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span><span data-i18n="kpi_pending"></span></span>
               </div>
             </div>
-            <div id="reportIshuvBars" class="space-y-3.5"></div>
+            <div id="reportIshuv3dStage" class="w-full overflow-x-auto cursor-grab active:cursor-grabbing select-none"></div>
           </div>
 
-          <div class="surface-card rounded-2xl p-5 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="font-extrabold text-sm text-slate-900" data-i18n="rep_share_preview"></h3>
-              <button type="button" onclick="copyReportSummary()" class="ios-press text-xs font-bold text-primary hover:underline" data-i18n="btn_copy_logs"></button>
+          <div class="report-dark-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <h3 class="text-base sm:text-lg font-extrabold text-white" data-i18n="rep_donut_title"></h3>
+            <div id="reportProductDonut3d" class="space-y-5"></div>
+          </div>
+
+          <div class="report-dark-card rounded-3xl overflow-hidden">
+            <div class="px-5 sm:px-6 pt-5 pb-3">
+              <h3 class="text-base sm:text-lg font-extrabold text-white" data-i18n="rep_detail_table"></h3>
             </div>
-            <pre id="reportShareText" class="bg-slate-900 text-slate-100 rounded-2xl p-4 text-xs whitespace-pre-wrap leading-relaxed font-sans"></pre>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs sm:text-sm text-start">
+                <thead class="text-slate-300 border-b border-white/10">
+                  <tr>
+                    <th class="px-5 py-3 text-start font-bold" data-i18n="lbl_ishuv"></th>
+                    <th class="px-4 py-3 text-center font-bold" data-i18n="kpi_total"></th>
+                    <th class="px-4 py-3 text-center font-bold" data-i18n="group_cylinders"></th>
+                    <th class="px-4 py-3 text-center font-bold" data-i18n="kpi_paid"></th>
+                    <th class="px-4 py-3 text-center font-bold" data-i18n="kpi_unpaid"></th>
+                    <th class="px-4 py-3 text-center font-bold" data-i18n="kpi_pending"></th>
+                  </tr>
+                </thead>
+                <tbody id="reportIshuvDetailTable" class="divide-y divide-white/10 text-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="report-dark-card rounded-3xl p-5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold text-slate-200" data-i18n="rep_share_preview"></h3>
+              <button type="button" onclick="copyReportSummary()" class="ios-press text-xs font-bold text-sky-400 hover:underline" data-i18n="btn_copy_logs"></button>
+            </div>
+            <pre id="reportShareText" class="bg-slate-950/80 text-slate-200 rounded-2xl p-4 text-xs whitespace-pre-wrap leading-relaxed font-sans border border-white/10"></pre>
           </div>
         </div>
       </section>
@@ -677,6 +666,7 @@
     let clientSelectMode = false;
     let selectedClientKeys = new Set();
     let reportAnimNonce = 0;
+    let bar3dYaw = 0; // Rotación interactiva arrastrando el gráfico 3D
 
     let errorLogs = JSON.parse(localStorage.getItem(ERROR_LOG_KEY) || '[]');
     if (!Array.isArray(errorLogs)) errorLogs = [];
@@ -906,23 +896,12 @@
     function getFilteredClients() { const qRaw = String(clientSearch.value || '').toLowerCase().trim(), qDigits = normalizePhone(qRaw); return Object.entries(state.clients || {}).filter(([k, c]) => { if (!qRaw) return true; const phone = normalizePhone((c && c.phone) || k), name = extractClientName(c).toLowerCase(), ishuv = String((c && c.ishuv) || '').toLowerCase(); return (qDigits && phone.includes(qDigits)) || name.includes(qRaw) || ishuv.includes(qRaw); }).sort((a, b) => extractClientName(a[1]).localeCompare(extractClientName(b[1]))); }
     function renderClients() { updateClientSelectionBar(); const rows = getFilteredClients(), allChk = document.getElementById('selectAllClients'); if (allChk) allChk.checked = rows.length > 0 && rows.every(([k]) => selectedClientKeys.has(k)); clientsTable.innerHTML = rows.map(([k, c]) => { const checked = selectedClientKeys.has(k) ? 'checked' : '', name = extractClientName(c), phone = toLocalPhone(c.phone || k); return `<tr class="hover:bg-slate-50/80"><td class="${clientSelectMode ? '' : 'hidden'} px-3 py-2.5 text-center"><input type="checkbox" ${checked} onchange="toggleClientCheckbox('${k}', this.checked)" /></td><td class="px-4 py-2.5 font-mono text-xs whitespace-nowrap">${phone}</td><td class="px-4 py-2.5 font-semibold text-slate-900">${name || `<span class="text-amber-600 text-xs">${t('missing_name')}</span>`}</td><td class="px-4 py-2.5 whitespace-nowrap">${c.ishuv || ''}</td><td class="px-4 py-2.5">${c.address || ''}</td><td class="px-4 py-2.5 text-end space-x-1 whitespace-nowrap"><button onclick="editClient('${k}')" class="ios-press bg-slate-200 text-slate-800 px-2.5 py-1 rounded-lg text-xs font-semibold">${t('btn_edit')}</button><button onclick="useClientInOrder('${k}')" class="ios-press bg-primary text-white px-2.5 py-1 rounded-lg text-xs font-semibold">${t('btn_use')}</button><button onclick="deleteClient('${k}')" class="ios-press bg-rose-600 text-white px-2.5 py-1 rounded-lg text-xs font-semibold">${t('btn_delete')}</button></td></tr>`; }).join('') || `<tr><td colspan="${clientSelectMode ? 6 : 5}" class="px-4 py-6 text-center text-slate-400">${t('empty_clients')}</td></tr>`; }
 
-    /* ---------- REPORTES 3D CON CONVERGENCIA AL CENTRO ---------- */
-    function hexToRgb(hex) {
-      const clean = String(hex || '#0a6ed1').replace('#', '');
-      const n = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
-      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-    }
-    function shadeHex(hex, factor) {
-      const { r, g, b } = hexToRgb(hex);
-      const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
-      return `rgb(${clamp(r * factor)}, ${clamp(g * factor)}, ${clamp(b * factor)})`;
-    }
-
+    /* ---------- REPORTES 3D OSCURO ---------- */
     function animateNumber(el, target, suffix = '') {
       if (!el) return;
       const start = Number(el.dataset.val || 0), end = Number(target || 0);
       el.dataset.val = String(end);
-      const dur = 520, t0 = performance.now();
+      const dur = 500, t0 = performance.now();
       const step = (now) => {
         const p = Math.min(1, (now - t0) / dur), ease = 1 - Math.pow(1 - p, 3);
         el.textContent = `${Math.round(start + (end - start) * ease)}${suffix}`;
@@ -969,232 +948,183 @@
       return [`📊 *תנחום גז — Reporte 3D*`, `Filtro: ${t('rng_' + rng)} | ${t('st_' + st)}${ishFilter ? ` | ${ishFilter}` : ''}`, `Pedidos: *${orders.length}* | Total unidades: *${totalCyl}*`, ``, `🔥 *Referencias:*`, ...(topRefs.length ? topRefs.map(([p, q], i) => `${i + 1}. ${p}: *${q}*`) : ['- Sin datos']), ``, `📍 *Por Ishuv:*`, ...(topIsh.length ? topIsh.map(([ish, g]) => `• ${ish}: *${g.cyl}* u. (${g.orders} ped., ${g.delivered} entr., ${g.paid} pag.)`) : ['- Sin datos'])].join('\n');
     }
 
-    /* Barras 3D en Tendencia de unidades en el período */
-    function renderTrendChart(orders, rng, animKey) {
-      const box = document.getElementById('reportTrendChart'), hover = document.getElementById('repTrendHover');
-      if (!box) return;
-      const buckets = new Map();
-      orders.forEach(o => {
-        const raw = String(o.date || 'Sin fecha');
-        const key = rng === 'year' ? raw.slice(0, 7) : raw;
-        const cyl = normalizeOrderItems(o).reduce((s, it) => s + it.qty, 0);
-        if (!buckets.has(key)) buckets.set(key, { key, cyl: 0, orders: 0 });
-        const b = buckets.get(key); b.cyl += cyl; b.orders += 1;
-      });
-      const pts = [...buckets.values()].sort((a, b) => a.key.localeCompare(b.key)).slice(-10);
-      if (!pts.length) { box.innerHTML = `<div class="text-xs text-slate-400 py-8 text-center">${t('empty_orders')}</div>`; if (hover) hover.textContent = '0'; return; }
+    function renderStacked3dBars(ishSorted) {
+      const stage = document.getElementById('reportIshuv3dStage');
+      if (!stage) return;
+      const top = ishSorted.slice(0, 8);
+      if (!top.length) {
+        stage.innerHTML = `<div class="text-xs text-slate-400 py-10 text-center">${t('empty_orders')}</div>`;
+        return;
+      }
 
-      const w = 780, h = 235, baseY = 192, topLimit = 36, maxVal = Math.max(1, ...pts.map(p => p.cyl));
-      const depthX = 12, depthY = 9;
-      const slotW = (w - 60) / pts.length;
-      const barW = Math.min(54, Math.max(22, slotW * 0.56));
-      const baseColor = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#0a6ed1';
+      const w = 860, h = 290, baseY = 228, maxTotal = Math.max(1, ...top.map(([, g]) => g.cyl));
+      const barW = 48, depthX = 14, depthY = 10, gap = (w - 90) / top.length;
+      const shiftX = Math.sin(bar3dYaw) * 18;
 
-      const barsSvg = pts.map((p, i) => {
-        const cx = 34 + i * slotW + slotW / 2;
+      const barsSvg = top.map(([ish, g], i) => {
+        const cx = 62 + i * gap + gap / 2 + shiftX * 0.25;
         const x = cx - barW / 2;
-        const barH = Math.max(14, Math.round((p.cyl / maxVal) * (baseY - topLimit)));
-        const y = baseY - barH;
-        const front = `M${x},${y} H${x + barW} V${baseY} H${x} Z`;
-        const side = `M${x + barW},${y} L${x + barW + depthX},${y - depthY} V${baseY - depthY} L${x + barW},${baseY} Z`;
-        const top = `M${x},${y} L${x + depthX},${y - depthY} H${x + barW + depthX} L${x + barW},${y} Z`;
-        const flyX = ((i - (pts.length - 1) / 2) * 38).toFixed(1);
-        const delayMs = i * 65;
+        const totalH = Math.max(24, Math.round((g.cyl / maxTotal) * 155));
+        const hPaid = Math.round((g.paidCyl / Math.max(1, g.cyl)) * totalH);
+        const hUnpaid = Math.round((g.unpaidCyl / Math.max(1, g.cyl)) * totalH);
+        const hPend = Math.max(0, totalH - hPaid - hUnpaid);
 
-        return `<g key="${animKey}-${i}" class="bar-3d-item cursor-pointer" style="--fly-x:${flyX}px;--fly-y:110px;animation-delay:${delayMs}ms" onmouseenter="window.__setTrendHover('${p.key}', ${p.cyl}, ${p.orders})">
-          <ellipse cx="${cx + depthX * 0.5}" cy="${baseY + 4}" rx="${barW * 0.62}" ry="6" fill="rgba(15,23,42,0.12)"/>
-          <path d="${side}" fill="${shadeHex(baseColor, 0.65)}"/>
-          <path d="${front}" fill="url(#barGrad3D)"/>
-          <path d="${top}" fill="${shadeHex(baseColor, 1.28)}"/>
-          <text x="${cx + depthX * 0.4}" y="${y - depthY - 6}" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="800">${p.cyl}</text>
-          <text x="${cx + depthX * 0.4}" y="${baseY + 24}" text-anchor="middle" fill="#475569" font-size="11" font-weight="700">${escapeHtml(p.key.slice(-5))}</text>
+        const segs = [
+          { h: hPaid, front: '#10b981', side: '#047857', top: '#34d399' },
+          { h: hUnpaid, front: '#e11d48', side: '#9f1239', top: '#fb7185' },
+          { h: hPend, front: '#f59e0b', side: '#b45309', top: '#fbbf24' }
+        ];
+
+        let curY = baseY;
+        const segSvg = segs.filter(s => s.h > 0).map((s, si) => {
+          const y0 = curY;
+          const y1 = curY - s.h;
+          curY = y1;
+          const frontPath = `M${x},${y1} H${x + barW} V${y0} H${x} Z`;
+          const sidePath = `M${x + barW},${y1} L${x + barW + depthX},${y1 - depthY} V${y0 - depthY} L${x + barW},${y0} Z`;
+          const isTop = si === segs.filter(x2 => x2.h > 0).length - 1;
+          const topPath = isTop ? `M${x},${y1} L${x + depthX},${y1 - depthY} H${x + barW + depthX} L${x + barW},${y1} Z` : '';
+          return `<path d="${sidePath}" fill="${s.side}"/>
+            <path d="${frontPath}" fill="${s.front}"/>
+            ${topPath ? `<path d="${topPath}" fill="${s.top}"/>` : ''}`;
+        }).join('');
+
+        return `<g class="cursor-pointer" onclick="goToOrders('all', '${escapeHtml(ish).replace(/'/g, "\\'")}')">
+          <ellipse cx="${cx + depthX * 0.5}" cy="${baseY + 5}" rx="${barW * 0.65}" ry="7" fill="rgba(2,6,23,0.45)"/>
+          ${segSvg}
+          <text x="${cx + depthX * 0.45}" y="${baseY - totalH - depthY - 8}" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="800">${g.cyl}</text>
+          <text x="${cx + depthX * 0.45}" y="${baseY + 34}" text-anchor="middle" fill="#cbd5e1" font-size="12" font-weight="700">${escapeHtml(ish)}</text>
         </g>`;
       }).join('');
 
-      box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" class="w-full h-56 select-none overflow-visible">
-        <defs>
-          <linearGradient id="barGrad3D" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="${baseColor}" stop-opacity="0.96"/>
-            <stop offset="100%" stop-color="${shadeHex(baseColor, 0.72)}" stop-opacity="1"/>
-          </linearGradient>
-        </defs>
-        <polygon points="24,${baseY + 2} ${w - 16},${baseY + 2} ${w - 4},${baseY - depthY + 2} 36,${baseY - depthY + 2}" fill="#e2e8f0" opacity="0.7"/>
+      stage.innerHTML = `<svg id="svgIshuv3d" viewBox="0 0 ${w} ${h}" class="w-full min-w-[680px] h-72 overflow-visible">
+        <polygon points="34,${baseY + 4} ${w - 24},${baseY + 4} ${w - 6},${baseY - 12} 52,${baseY - 12}" fill="#1e2754" stroke="rgba(148,163,184,0.2)"/>
         ${barsSvg}
       </svg>`;
 
-      window.__setTrendHover = (k, cyl, ord) => { if (hover) hover.textContent = `${k}: ${cyl} ${t('group_cylinders')} • ${ord} ${t('group_orders')}`; };
-      const last = pts[pts.length - 1];
-      if (hover) hover.textContent = `${last.key}: ${last.cyl} ${t('group_cylinders')} • ${last.orders} ${t('group_orders')}`;
+      const svgEl = document.getElementById('svgIshuv3d');
+      if (svgEl && !svgEl._dragBound) {
+        svgEl._dragBound = true;
+        let dragging = false, lastX = 0;
+        svgEl.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; svgEl.setPointerCapture(e.pointerId); });
+        svgEl.addEventListener('pointermove', e => {
+          if (!dragging) return;
+          const dx = e.clientX - lastX;
+          lastX = e.clientX;
+          bar3dYaw = Math.max(-0.85, Math.min(0.85, bar3dYaw + dx * 0.012));
+          renderStacked3dBars(ishSorted);
+        });
+        svgEl.addEventListener('pointerup', () => { dragging = false; });
+      }
     }
 
-    /* Torta 3D limpia con tajadas separadas (exploded) que convergen al centro */
-    function polarToCartesian(cx, cy, rx, ry, angleDeg) {
-      const rad = (angleDeg - 90) * Math.PI / 180;
-      return { x: cx + rx * Math.cos(rad), y: cy + ry * Math.sin(rad) };
+    function polarDonut(cx, cy, rx, ry, deg) {
+      const r = (deg - 90) * Math.PI / 180;
+      return { x: cx + rx * Math.cos(r), y: cy + ry * Math.sin(r) };
     }
-    function pieSlicePath(cx, cy, rx, ry, startDeg, endDeg) {
-      const s = polarToCartesian(cx, cy, rx, ry, startDeg);
-      const e = polarToCartesian(cx, cy, rx, ry, endDeg);
-      const largeArc = (endDeg - startDeg) > 180 ? 1 : 0;
-      return `M ${cx} ${cy} L ${s.x.toFixed(2)} ${s.y.toFixed(2)} A ${rx} ${ry} 0 ${largeArc} 1 ${e.x.toFixed(2)} ${e.y.toFixed(2)} Z`;
+    function donutRingPath(cx, cy, rxOut, ryOut, rxIn, ryIn, sDeg, eDeg) {
+      const o1 = polarDonut(cx, cy, rxOut, ryOut, sDeg), o2 = polarDonut(cx, cy, rxOut, ryOut, eDeg);
+      const i2 = polarDonut(cx, cy, rxIn, ryIn, eDeg), i1 = polarDonut(cx, cy, rxIn, ryIn, sDeg);
+      const lg = (eDeg - sDeg) > 180 ? 1 : 0;
+      return `M ${o1.x.toFixed(2)} ${o1.y.toFixed(2)} A ${rxOut} ${ryOut} 0 ${lg} 1 ${o2.x.toFixed(2)} ${o2.y.toFixed(2)} L ${i2.x.toFixed(2)} ${i2.y.toFixed(2)} A ${rxIn} ${ryIn} 0 ${lg} 0 ${i1.x.toFixed(2)} ${i1.y.toFixed(2)} Z`;
     }
-    function rimSlicePath(cx, cy, rx, ry, depth, startDeg, endDeg) {
-      const s = polarToCartesian(cx, cy, rx, ry, startDeg);
-      const e = polarToCartesian(cx, cy, rx, ry, endDeg);
-      const largeArc = (endDeg - startDeg) > 180 ? 1 : 0;
-      return `M ${s.x.toFixed(2)} ${s.y.toFixed(2)} A ${rx} ${ry} 0 ${largeArc} 1 ${e.x.toFixed(2)} ${e.y.toFixed(2)} L ${e.x.toFixed(2)} ${(e.y + depth).toFixed(2)} A ${rx} ${ry} 0 ${largeArc} 0 ${s.x.toFixed(2)} ${(s.y + depth).toFixed(2)} Z`;
+    function donutOuterWall(cx, cy, rxOut, ryOut, depth, sDeg, eDeg) {
+      const s = polarDonut(cx, cy, rxOut, ryOut, sDeg), e = polarDonut(cx, cy, rxOut, ryOut, eDeg);
+      const lg = (eDeg - sDeg) > 180 ? 1 : 0;
+      return `M ${s.x.toFixed(2)} ${s.y.toFixed(2)} A ${rxOut} ${ryOut} 0 ${lg} 1 ${e.x.toFixed(2)} ${e.y.toFixed(2)} L ${e.x.toFixed(2)} ${(e.y + depth).toFixed(2)} A ${rxOut} ${ryOut} 0 ${lg} 0 ${s.x.toFixed(2)} ${(s.y + depth).toFixed(2)} Z`;
+    }
+
+    function renderProductDonut3d(refsSorted, totalCyl) {
+      const wrap = document.getElementById('reportProductDonut3d');
+      if (!wrap) return;
+      if (!refsSorted.length || totalCyl === 0) {
+        wrap.innerHTML = `<div class="text-xs text-slate-400 py-8 text-center">${t('empty_refs')}</div>`;
+        return;
+      }
+      const colors = ['#22d3ee', '#a78bfa', '#34d399', '#fbbf24', '#fb7185', '#60a5fa'];
+      const cx = 230, cy = 104, rxOut = 148, ryOut = 74, rxIn = 78, ryIn = 39, depth = 30;
+      let ang = 0;
+      const parts = refsSorted.slice(0, 6).map(([prod, qty], i) => {
+        const sweep = (qty / totalCyl) * 360;
+        const s = ang, e = ang + Math.max(sweep, 0.2);
+        ang += sweep;
+        const c = colors[i % colors.length];
+        return { prod, qty, pct: Math.round((qty / totalCyl) * 100), c, wall: donutOuterWall(cx, cy, rxOut, ryOut, depth, s, e), top: donutRingPath(cx, cy, rxOut, ryOut, rxIn, ryIn, s, e) };
+      });
+
+      const legendHtml = parts.map(p => `<div class="flex items-center justify-between gap-3 py-1.5 text-sm sm:text-base">
+        <span class="flex items-center gap-3 min-w-0">
+          <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:${p.c}"></span>
+          <span class="font-bold text-slate-100 truncate">${escapeHtml(p.prod)}</span>
+        </span>
+        <span class="font-extrabold text-white tabular-nums shrink-0">${p.qty} <span class="text-slate-400 font-semibold">(${p.pct}%)</span></span>
+      </div>`).join('');
+
+      wrap.innerHTML = `<div class="flex flex-col items-center">
+        <svg viewBox="0 0 460 220" class="w-full max-w-lg h-52 overflow-visible">
+          ${parts.map(p => `<path d="${p.wall}" fill="${p.c}" opacity="0.45"/>`).join('')}
+          ${parts.map(p => `<path d="${p.top}" fill="${p.c}" stroke="#141932" stroke-width="1.5"/>`).join('')}
+          <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#ffffff" font-size="34" font-weight="900">${totalCyl}</text>
+        </svg>
+      </div>
+      <div class="divide-y divide-white/10 pt-2">${legendHtml}</div>`;
     }
 
     function renderReports(animateBars = false) {
-      const refsChart = document.getElementById('reportRefsChart');
-      const donutWrap = document.getElementById('reportDonutWrap');
-      const barsWrap = document.getElementById('reportIshuvBars');
-      const shareBox = document.getElementById('reportShareText');
-      if (!refsChart || !donutWrap || !barsWrap || !shareBox) return;
-
-      const rng = document.getElementById('rRange')?.value || 'all';
       const orders = getReportOrders();
-      const refMap = {};
-      const ishMap = {};
-      let totalCyl = 0;
-      let paidCount = 0;
+      const refMap = {}, ishMap = {};
+      let totalCyl = 0, deliveredCount = 0, paidCount = 0, pendingCount = 0, unpaidCount = 0;
 
       orders.forEach(o => {
-        if (o.paid) paidCount++;
+        if (o.delivered) deliveredCount++; else pendingCount++;
+        if (o.paid) paidCount++; else if (o.delivered) unpaidCount++;
         const ish = o.ishuv || 'Sin Ishuv';
-        if (!ishMap[ish]) {
-          ishMap[ish] = { orders: 0, cyl: 0, paid: 0, unpaid: 0, pending: 0, byProd: {} };
-        }
+        if (!ishMap[ish]) ishMap[ish] = { orders: 0, cyl: 0, paid: 0, unpaid: 0, pending: 0, paidCyl: 0, unpaidCyl: 0, pendingCyl: 0 };
         ishMap[ish].orders++;
-        if (o.paid) ishMap[ish].paid++;
-        else if (o.delivered) ishMap[ish].unpaid++;
-        else ishMap[ish].pending++;
+        if (o.paid) ishMap[ish].paid++; else if (o.delivered) ishMap[ish].unpaid++; else ishMap[ish].pending++;
 
         normalizeOrderItems(o).forEach(it => {
           refMap[it.product] = (refMap[it.product] || 0) + it.qty;
-          ishMap[ish].byProd[it.product] = (ishMap[ish].byProd[it.product] || 0) + it.qty;
           ishMap[ish].cyl += it.qty;
+          if (o.paid) ishMap[ish].paidCyl += it.qty;
+          else if (o.delivered) ishMap[ish].unpaidCyl += it.qty;
+          else ishMap[ish].pendingCyl += it.qty;
           totalCyl += it.qty;
         });
       });
 
+      const stampEl = document.getElementById('repCalcStamp');
+      if (stampEl) stampEl.textContent = `${t('rep_calc_at')} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+
       animateNumber(document.getElementById('repKpiOrders'), orders.length);
       animateNumber(document.getElementById('repKpiCyl'), totalCyl);
+      animateNumber(document.getElementById('repKpiDelivPct'), orders.length ? Math.round((deliveredCount / orders.length) * 100) : 0, '%');
       animateNumber(document.getElementById('repKpiPaidPct'), orders.length ? Math.round((paidCount / orders.length) * 100) : 0, '%');
-      document.getElementById('repKpiOrdersSub').textContent = `${Object.keys(ishMap).length} Ishuvim`;
-      document.getElementById('repKpiAvg').textContent = `${t('rep_avg_label')}: ${orders.length ? (totalCyl / orders.length).toFixed(1) : '0.0'}`;
-      document.getElementById('repKpiPaidSub').textContent = `${paidCount} / ${orders.length}`;
-
-      document.getElementById('repTotalRefsBadge').textContent = `${totalCyl} ${t('group_cylinders')}`;
-      document.getElementById('repTotalOrdersBadge').textContent = `${orders.length} ${t('group_orders')}`;
-
-      renderTrendChart(orders, rng, reportAnimNonce);
 
       const refsSorted = Object.entries(refMap).sort((a, b) => b[1] - a[1]);
-      const maxRef = refsSorted[0]?.[1] || 1;
-      refsChart.innerHTML = refsSorted.length ? refsSorted.map(([prod, qty], idx) => {
-        const pct = Math.max(6, Math.round((qty / maxRef) * 100));
-        return `<div class="space-y-1.5"><div class="flex items-center justify-between gap-2 text-xs"><span class="font-bold text-slate-800 truncate">${idx === 0 ? '🏆 ' : ''}${escapeHtml(prod)}</span><span class="font-extrabold text-slate-900 tabular-nums shrink-0">${qty} <span class="text-slate-400 font-semibold">(${totalCyl ? Math.round((qty / totalCyl) * 100) : 0}%)</span></span></div><div class="h-3 rounded-full bg-slate-100 overflow-hidden"><div class="bar-fill-anim h-full rounded-full" style="width:${animateBars ? '0%' : pct + '%'};background:${getCylinderColor(prod)}" data-target-w="${pct}%"></div></div></div>`;
-      }).join('') : `<div class="text-xs text-slate-400 py-8 text-center">${t('empty_refs')}</div>`;
+      const ishSorted = Object.entries(ishMap).sort((a, b) => b[1].cyl - a[1].cyl);
 
-      // Agrupar Ishuvim pequeños en "Otros" para evitar tajadas microscópicas
-      const ishSortedAll = Object.entries(ishMap).sort((a, b) => b[1].cyl - a[1].cyl);
-      const groupedSlices = [];
-      const otherGroup = { orders: 0, cyl: 0, paid: 0, unpaid: 0, pending: 0, isOther: true };
-      ishSortedAll.forEach(([ish, g], idx) => {
-        const pct = totalCyl ? (g.cyl / totalCyl) : 0;
-        if (idx < 5 && pct >= 0.04) {
-          groupedSlices.push({ label: ish, g, isOther: false });
-        } else {
-          otherGroup.orders += g.orders;
-          otherGroup.cyl += g.cyl;
-          otherGroup.paid += g.paid;
-          otherGroup.unpaid += g.unpaid;
-          otherGroup.pending += g.pending;
-        }
-      });
-      if (otherGroup.cyl > 0) {
-        groupedSlices.push({ label: curLang === 'he' ? 'אחרים' : (curLang === 'en' ? 'Others' : 'Otros'), g: otherGroup, isOther: true });
+      document.getElementById('repTopIshuvVal').textContent = ishSorted[0] ? `${ishSorted[0][0]} (${ishSorted[0][1].cyl})` : '—';
+      document.getElementById('repTopProdVal').textContent = refsSorted[0] ? `${refsSorted[0][0]} (${refsSorted[0][1]})` : '—';
+      document.getElementById('repPendingVal').textContent = String(pendingCount);
+      document.getElementById('repUnpaidVal').textContent = String(unpaidCount);
+
+      renderStacked3dBars(ishSorted);
+      renderProductDonut3d(refsSorted, totalCyl);
+
+      const tbody = document.getElementById('reportIshuvDetailTable');
+      if (tbody) {
+        tbody.innerHTML = ishSorted.length ? ishSorted.map(([ish, g]) => `<tr class="hover:bg-white/5">
+          <td class="px-5 py-3 font-bold"><button type="button" onclick="goToOrders('all', '${escapeHtml(ish).replace(/'/g, "\\'")}')" class="underline decoration-slate-400 hover:text-sky-300">${escapeHtml(ish)}</button></td>
+          <td class="px-4 py-3 text-center tabular-nums">${g.orders}</td>
+          <td class="px-4 py-3 text-center font-bold tabular-nums">${g.cyl}</td>
+          <td class="px-4 py-3 text-center tabular-nums">${g.paid}</td>
+          <td class="px-4 py-3 text-center tabular-nums">${g.unpaid}</td>
+          <td class="px-4 py-3 text-center tabular-nums">${g.pending}</td>
+        </tr>`).join('') : `<tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">${t('empty_orders')}</td></tr>`;
       }
 
-      const palette = ['#0a6ed1', '#059669', '#7c3aed', '#d97706', '#e11d48', '#64748b'];
-      const cx = 130, cy = 102, rx = 86, ry = 54, depth = 16, explode = 9;
-      let curAngle = 0;
-
-      const slices = groupedSlices.map((item, i) => {
-        const frac = totalCyl ? (item.g.cyl / totalCyl) : 0;
-        const sweep = Math.max(frac * 360, groupedSlices.length === 1 ? 359.9 : 0);
-        const startDeg = curAngle;
-        const endDeg = curAngle + sweep;
-        const midDeg = (startDeg + endDeg) / 2;
-        const rad = (midDeg - 90) * Math.PI / 180;
-        const ox = Math.cos(rad) * explode;
-        const oy = Math.sin(rad) * (explode * 0.65);
-        const flyX = (Math.cos(rad) * 90).toFixed(1);
-        const flyY = (Math.sin(rad) * 70).toFixed(1);
-        const color = palette[i % palette.length];
-        curAngle = endDeg;
-
-        const lblPos = polarToCartesian(cx + ox, cy + oy - 3, rx * 0.62, ry * 0.62, midDeg);
-        const showLbl = frac >= 0.08;
-        const clickAttr = item.isOther ? '' : `onclick="goToOrders('all', '${escapeHtml(item.label).replace(/'/g, "\\'")}')"`;
-
-        const rim = rimSlicePath(cx + ox, cy + oy, rx, ry, depth, startDeg, endDeg);
-        const top = pieSlicePath(cx + ox, cy + oy, rx, ry, startDeg, endDeg);
-        const zDepth = Math.sin((midDeg - 90) * Math.PI / 180);
-
-        return {
-          ...item,
-          frac,
-          color,
-          zDepth,
-          svgGroup: `<g key="${reportAnimNonce}-${i}" class="pie-3d-slice" style="--slice-tx:${flyX}px;--slice-ty:${flyY}px;animation-delay:${i * 75}ms" ${clickAttr}>
-            <path d="${rim}" fill="${shadeHex(color, 0.56)}" stroke="${shadeHex(color, 0.45)}" stroke-width="0.6"/>
-            <path d="${top}" fill="${color}" stroke="#ffffff" stroke-width="2"/>
-            ${showLbl ? `<text x="${lblPos.x.toFixed(1)}" y="${lblPos.y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="11" font-weight="800" style="pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,0.45)">${Math.round(frac * 100)}%</text>` : ''}
-          </g>`
-        };
-      });
-
-      const orderedSvg = [...slices].sort((a, b) => a.zDepth - b.zDepth).map(s => s.svgGroup).join('');
-
-      donutWrap.innerHTML = `<div class="flex flex-col items-center justify-center">
-        <svg viewBox="0 0 260 202" class="w-56 h-44 overflow-visible">
-          <ellipse cx="${cx}" cy="${cy + depth + 8}" rx="${rx + 10}" ry="${ry * 0.62}" fill="rgba(15,23,42,0.12)"/>
-          ${orderedSvg}
-        </svg>
-        <div class="text-xs font-extrabold text-slate-700 -mt-1 tabular-nums">${totalCyl} ${t('group_cylinders')}</div>
-      </div>
-      <div class="space-y-2 max-h-52 overflow-y-auto pe-1">${slices.length ? slices.map(s => {
-        const tag = s.isOther
-          ? `<div class="w-full flex items-center justify-between gap-2 text-xs p-2 rounded-xl bg-slate-50 border border-slate-200/70">`
-          : `<button type="button" onclick="goToOrders('all', '${escapeHtml(s.label).replace(/'/g, "\\'")}')" class="w-full flex items-center justify-between gap-2 text-xs p-2 rounded-xl hover:bg-slate-50 border border-slate-100 text-start">`;
-        const closeTag = s.isOther ? `</div>` : `</button>`;
-        return `${tag}<span class="flex items-center gap-2 min-w-0"><span class="w-3 h-3 rounded-full shrink-0" style="background:${s.color}"></span><span class="font-bold text-slate-800 truncate">${escapeHtml(s.label)}</span></span><span class="font-extrabold text-slate-900 tabular-nums shrink-0">${s.g.cyl} <span class="text-slate-400">(${Math.round(s.frac * 100)}%)</span></span>${closeTag}`;
-      }).join('') : `<div class="text-xs text-slate-400 text-center py-6">${t('empty_orders')}</div>`}</div>`;
-
-      const maxOrders = Math.max(1, ...ishSortedAll.map(([, g]) => g.orders));
-      barsWrap.innerHTML = ishSortedAll.length ? ishSortedAll.map(([ish, g]) => {
-        const balonesTxt = Object.entries(g.byProd || {})
-          .sort((a, b) => b[1] - a[1])
-          .map(([prod, qty]) => `${escapeHtml(prod)} ×${qty}`)
-          .join(' · ');
-        return `<div class="space-y-1.5 p-3 rounded-xl bg-slate-50/70 border border-slate-100">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <button type="button" onclick="goToOrders('all', '${escapeHtml(ish).replace(/'/g, "\\'")}')" class="font-extrabold text-slate-900 hover:text-primary">${escapeHtml(ish)}</button>
-            <span class="text-slate-600 tabular-nums"><b>${g.cyl}</b> ${t('group_cylinders')} • ${g.orders} ${t('group_orders')}</span>
-          </div>
-          <div class="text-[11px] font-semibold text-slate-500">${balonesTxt}</div>
-          <div class="h-3.5 rounded-full bg-slate-200/80 overflow-hidden flex">
-            <div class="bg-emerald-500 h-full bar-fill-anim" style="width:${(g.paid / maxOrders) * 100}%"></div>
-            <div class="bg-rose-500 h-full bar-fill-anim" style="width:${(g.unpaid / maxOrders) * 100}%"></div>
-            <div class="bg-amber-400 h-full bar-fill-anim" style="width:${(g.pending / maxOrders) * 100}%"></div>
-          </div>
-        </div>`;
-      }).join('') : `<div class="text-xs text-slate-400 text-center py-6">${t('empty_orders')}</div>`;
-
-      shareBox.textContent = buildReportSummaryText(orders);
-      if (animateBars) requestAnimationFrame(() => { refsChart.querySelectorAll('[data-target-w]').forEach(el => { el.style.width = el.dataset.targetW; }); });
+      document.getElementById('reportShareText').textContent = buildReportSummaryText(orders);
     }
 
     function showReportFeedback(msg) { const el = document.getElementById('reportFeedback'); if (!el) return; el.textContent = msg; el.classList.remove('hidden'); clearTimeout(el._timer); el._timer = setTimeout(() => el.classList.add('hidden'), 2500); }
@@ -1202,9 +1132,9 @@
     function shareReportWhatsApp() { window.open(`https://wa.me/?text=${encodeURIComponent(buildReportSummaryText(getReportOrders()))}`, '_blank'); }
 
     const I18N = {
-      es: { dir: 'ltr', nav_dash: 'Panel', nav_new: 'Nuevo Pedido', nav_dispatch: 'Despachos', nav_clients: 'Clientes', nav_reports: 'Reportes', nav_excel: 'Excel', nav_cfg: 'Configuración', nav_logs: 'Log', kpi_title: 'Panel • תנחום גז', kpi_total: 'Pedidos', kpi_pending: 'Por Entregar', kpi_delivered: 'Entregados', kpi_unpaid: 'Por Cobrar', kpi_paid: 'Pagados', kpi_sub_total: 'En el rango', kpi_sub_pending: 'En ruta / cola', kpi_sub_delivered: 'Completados', kpi_sub_unpaid: 'Entregados sin pagar', kpi_sub_paid: 'Cobrado', rng_all: 'Todo', rng_today: 'Hoy', rng_week: 'Semana', rng_month: 'Mes', rng_year: 'Año', rng_from: 'Desde', rng_to: 'Hasta', rng_desc_all: 'Mostrando: Histórico completo', rng_desc_today: 'Mostrando: Hoy', rng_desc_week: 'Mostrando: Semana actual', rng_desc_month: 'Mostrando: Mes actual', rng_desc_year: 'Mostrando: Año actual', rng_desc_custom: 'Mostrando: Rango', ref_totals_title: 'Total por Referencia (Unidades virtuales)', empty_refs: 'No hay unidades pedidas en este rango.', final_summary_title: 'Total General y por Ishuv', total_cylinders_label: 'Total Unidades', delivered_cylinders_label: 'Entregadas', cons_title: 'Consolidado por Ishuv', cons_hint: 'Haz clic en una fila para ver sus pedidos', cons_cylinders: 'Total Unidades', cons_breakdown: 'Detalle por Balón', cons_grand_total: 'TOTAL GENERAL', new_order_title: 'Registrar Nuevo Pedido — תנחום גז', lbl_client: 'Cliente', lbl_phone: 'Celular', lbl_ishuv: 'Ishuv', lbl_date: 'Fecha', lbl_address: 'Dirección', lbl_items: 'Referencias / Balones del Pedido', btn_add_item: '+ Agregar referencia', btn_save_order: 'Guardar Pedido', edit_order_title: 'Editar Pedido', btn_save_changes: 'Guardar cambios', client_found: 'Cliente guardado — datos autocompletados', client_found_no_name: 'Dirección e Ishuv cargados — escribe el nombre para guardarlo', clients_title: 'Clientes תנחום גז (último registro por celular)', btn_select: 'Seleccionar', btn_cancel_select: 'Cancelar', btn_delete_selected: 'Borrar seleccionados', confirm_delete_selected: '¿Eliminar {n} clientes seleccionados?', btn_sync_clients: 'Importar desde pedidos', btn_save_client: 'Guardar Cliente', lbl_actions: 'Acciones', btn_edit: 'Editar', prompt_edit_name: 'Nombre del cliente:', missing_name: 'Sin nombre', btn_use: 'Pedir', confirm_delete_client: '¿Eliminar este cliente de la libreta?', empty_clients: 'Sin clientes guardados.', lbl_filter_ishuv: 'Filtrar Ishuv', lbl_status: 'Estado', lbl_range: 'Período', st_pending: 'Pendientes', st_all: 'Todos', st_delivered: 'Entregados', st_unpaid: 'Por Cobrar', st_paid: 'Pagados', btn_clear_filters: 'Limpiar', badge_delivered: 'Entregado', badge_pending: 'Pendiente', badge_paid_full: 'Entregado y Pagado', btn_mark_delivered: 'Entregado', btn_paid: '✓ Pagado', btn_mark_paid: 'Pagado', btn_pay_req: 'Cobrar', btn_delete: 'Borrar', delivery_grace_msg: 'Entregado: {cliente} — se ocultará del filtro en', btn_keep_here: 'Mantener aquí', btn_hide_now: 'Ocultar ya', confirm_delete: '¿Seguro que deseas borrar este pedido?', empty_orders: 'Sin pedidos para este filtro.', group_orders: 'pedidos', group_cylinders: 'unidades', reports_title: 'Reportes 3D Dinámicos • תנחום גז', reports_subtitle: 'Barras 3D y torta explotada con convergencia al centro', rep_live_badge: 'En vivo', btn_recalc: 'Recalcular', btn_copy_report: 'Copiar resumen', btn_share_wa: 'Compartir WhatsApp', rep_avg_label: 'Prom./pedido', rep_trend_title: 'Tendencia de unidades en el período (Barras 3D)', rep_trend_hint: 'Pasa el cursor sobre una barra 3D para ver detalle', rep_top_refs: 'Referencias más entregadas', rep_top_refs_hint: 'Ranking animado por volumen de unidades', rep_ishuv_donut: 'Participación por Ishuv (Torta 3D)', rep_ishuv_donut_hint: 'Tajadas separadas — toca un Ishuv para abrir despachos', rep_ishuv_bars: 'Gestión por Ishuv (Cobrado / Por cobrar / Pendiente)', rep_ishuv_bars_hint: 'Comparativa de pedidos y balones por localidad', rep_share_preview: 'Vista previa para compartir', report_copied: 'Resumen copiado al portapapeles.', excel_title: 'Carga y Exportación Masiva Excel (.xlsx)', btn_export_excel: 'Descargar Pedidos / Plantilla', btn_import_excel: 'Subir Excel (.xlsx)', excel_hint: 'Columnas: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'Pedidos importados: ', cfg_themes_title: 'Temas de Color (10 estilos)', cfg_nav_pos_title: 'Posición del Menú de Navegación', nav_pos_top: 'Arriba (Horizontal)', nav_pos_left: 'Izquierda (Vertical)', nav_pos_right: 'Derecha (Vertical)', cfg_storage_note: 'Nota: El límite real de volumen depende del backend (Apps Script usa fragmentos en PropertiesService; para gigas reales se requiere BD/API o Drive).', cfg_country_title: 'Código de País para WhatsApp (ej. 972)', cfg_wa_title: 'Plantilla WhatsApp Cobro (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (separados por coma)', cfg_products_title: 'Productos / Balones (separados por coma)', btn_save: 'Guardar', btn_save_masters: 'Guardar Maestros', logs_title: 'Log Forense de Envío, Recepción y Respuesta', logs_hint: 'Últimos 300 eventos con reqId, latencia, bytes, HTTP y cuerpo', btn_copy_logs: 'Copiar', btn_export_logs: 'Descargar JSON', btn_clear_logs: 'Limpiar log', empty_logs: 'Sin registros en el log.', logs_copied: 'Log copiado al portapapeles.', sync_local: 'Local', sync_loading: 'Cargando...', sync_saving: 'Sincronizando...', sync_ok: 'Nube OK', sync_err: 'Pendiente Nube' },
-      en: { dir: 'ltr', nav_dash: 'Dashboard', nav_new: 'New Order', nav_dispatch: 'Dispatch', nav_clients: 'Clients', nav_reports: 'Reports', nav_excel: 'Excel', nav_cfg: 'Settings', nav_logs: 'Logs', kpi_title: 'Dashboard • תנחום גז', kpi_total: 'Orders', kpi_pending: 'Pending', kpi_delivered: 'Delivered', kpi_unpaid: 'Unpaid', kpi_paid: 'Paid', kpi_sub_total: 'In range', kpi_sub_pending: 'Awaiting route', kpi_sub_delivered: 'Completed', kpi_sub_unpaid: 'Delivered unpaid', kpi_sub_paid: 'Collected', rng_all: 'All', rng_today: 'Today', rng_week: 'Week', rng_month: 'Month', rng_year: 'Year', rng_from: 'From', rng_to: 'To', rng_desc_all: 'Showing: All history', rng_desc_today: 'Showing: Today', rng_desc_week: 'Showing: This week', rng_desc_month: 'Showing: This month', rng_desc_year: 'Showing: This year', rng_desc_custom: 'Showing: Range', ref_totals_title: 'Totals by Reference (Virtual units)', empty_refs: 'No units ordered in this range.', final_summary_title: 'Grand Total & by Ishuv', total_cylinders_label: 'Total Units', delivered_cylinders_label: 'Delivered', cons_title: 'Summary by Ishuv', cons_hint: 'Click any row to view its orders', cons_cylinders: 'Total Units', cons_breakdown: 'Breakdown by Type', cons_grand_total: 'GRAND TOTAL', new_order_title: 'Create New Order — תנחום גז', lbl_client: 'Customer', lbl_phone: 'Mobile', lbl_ishuv: 'Ishuv', lbl_date: 'Date', lbl_address: 'Address', lbl_items: 'Order Items / Cylinders', btn_add_item: '+ Add item', btn_save_order: 'Save Order', edit_order_title: 'Edit Order', btn_save_changes: 'Save changes', client_found: 'Saved client found — details autofilled', client_found_no_name: 'Address & Ishuv loaded — enter name to save', clients_title: 'Clients תנחום גז (latest record per mobile)', btn_select: 'Select', btn_cancel_select: 'Cancel', btn_delete_selected: 'Delete selected', confirm_delete_selected: 'Delete {n} selected clients?', btn_sync_clients: 'Sync from orders', btn_save_client: 'Save Client', lbl_actions: 'Actions', btn_edit: 'Edit', prompt_edit_name: 'Customer name:', missing_name: 'No name', btn_use: 'Order', confirm_delete_client: 'Delete this client from directory?', empty_clients: 'No saved clients.', lbl_filter_ishuv: 'Filter Ishuv', lbl_status: 'Status', lbl_range: 'Period', st_pending: 'Pending', st_all: 'All', st_delivered: 'Delivered', st_unpaid: 'Unpaid', st_paid: 'Paid', btn_clear_filters: 'Clear', badge_delivered: 'Delivered', badge_pending: 'Pending', badge_paid_full: 'Delivered & Paid', btn_mark_delivered: 'Delivered', btn_paid: '✓ Paid', btn_mark_paid: 'Paid', btn_pay_req: 'Collect', btn_delete: 'Delete', delivery_grace_msg: 'Delivered: {cliente} — hides from filter in', btn_keep_here: 'Keep here', btn_hide_now: 'Hide now', confirm_delete: 'Delete this order?', empty_orders: 'No orders match this filter.', group_orders: 'orders', group_cylinders: 'units', reports_title: 'Dynamic 3D Reports • תנחום גז', reports_subtitle: '3D bars & exploded pie converging to center', rep_live_badge: 'Live', btn_recalc: 'Recalculate', btn_copy_report: 'Copy summary', btn_share_wa: 'Share WhatsApp', rep_avg_label: 'Avg/order', rep_trend_title: 'Unit trend over period (3D Bars)', rep_trend_hint: 'Hover a 3D bar to inspect details', rep_top_refs: 'Top delivered references', rep_top_refs_hint: 'Animated ranking by unit volume', rep_ishuv_donut: 'Share by Ishuv (3D Pie)', rep_ishuv_donut_hint: 'Separated slices — tap an Ishuv to open orders', rep_ishuv_bars: 'Ishuv Management (Paid / Unpaid / Pending)', rep_ishuv_bars_hint: 'Order & cylinder comparison by locality', rep_share_preview: 'Share preview', report_copied: 'Summary copied to clipboard.', excel_title: 'Bulk Excel Import / Export (.xlsx)', btn_export_excel: 'Download Orders / Template', btn_import_excel: 'Upload Excel (.xlsx)', excel_hint: 'Columns: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'Orders imported: ', cfg_themes_title: 'Color Themes (10 styles)', cfg_nav_pos_title: 'Navigation Menu Position', nav_pos_top: 'Top (Horizontal)', nav_pos_left: 'Left (Vertical)', nav_pos_right: 'Right (Vertical)', cfg_storage_note: 'Note: Real storage capacity depends on the backend (Apps Script uses chunked PropertiesService; gigabytes require a DB/API or Drive).', cfg_country_title: 'WhatsApp Country Code (e.g. 972)', cfg_wa_title: 'WhatsApp Payment Template (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (comma separated)', cfg_products_title: 'Products / Cylinders (comma separated)', btn_save: 'Save', btn_save_masters: 'Save Master Data', logs_title: 'Forensic Request / Response Logs', logs_hint: 'Last 300 events with reqId, latency, bytes, HTTP & body', btn_copy_logs: 'Copy', btn_export_logs: 'Download JSON', btn_clear_logs: 'Clear logs', empty_logs: 'No log entries.', logs_copied: 'Logs copied to clipboard.', sync_local: 'Local', sync_loading: 'Loading...', sync_saving: 'Syncing...', sync_ok: 'Cloud OK', sync_err: 'Queued' },
-      he: { dir: 'rtl', nav_dash: 'לוח בקרה', nav_new: 'הזמנה חדשה', nav_dispatch: 'משלוחים', nav_clients: 'לקוחות', nav_reports: 'דוחות', nav_excel: 'אקסל', nav_cfg: 'הגדרות', nav_logs: 'לוג', kpi_title: 'לוח בקרה • תנחום גז', kpi_total: 'הזמנות', kpi_pending: 'ממתינות', kpi_delivered: 'נמסרו', kpi_unpaid: 'לגבייה', kpi_paid: 'שולמו', kpi_sub_total: 'בטווח', kpi_sub_pending: 'בדרך / תור', kpi_sub_delivered: 'הושלמו', kpi_sub_unpaid: 'נמסרו ללא תשלום', kpi_sub_paid: 'נגבה', rng_all: 'הכל', rng_today: 'היום', rng_week: 'שבוע', rng_month: 'חודש', rng_year: 'שנה', rng_from: 'מ-', rng_to: 'עד', rng_desc_all: 'מציג: כל ההיסטוריה', rng_desc_today: 'מציג: היום', rng_desc_week: 'מציג: השבוע', rng_desc_month: 'מציג: החודש', rng_desc_year: 'מציג: השנה', rng_desc_custom: 'מציג: טווח', ref_totals_title: 'סה"כ לפי מק"ט (יחידות וירטואליות)', empty_refs: 'אין יחידות בטווח.', final_summary_title: 'סה"כ כללי ולפי יישוב', total_cylinders_label: 'סה"כ יחידות', delivered_cylinders_label: 'נמסרו', cons_title: 'סיכום לפי יישוב', cons_hint: 'לחץ על שורה לצפייה בהזמנות', cons_cylinders: 'סה"כ יחידות', cons_breakdown: 'פירוט לפי סוג', cons_grand_total: 'סה"כ כללי', new_order_title: 'הזמנה חדשה • תנחום גז', lbl_client: 'לקוח', lbl_phone: 'נייד', lbl_ishuv: 'יישוב', lbl_date: 'תאריך', lbl_address: 'כתובת', lbl_items: 'פריטי הזמנה', btn_add_item: '+ הוסף פריט', btn_save_order: 'שמור הזמנה', edit_order_title: 'עריכת הזמנה', btn_save_changes: 'שמור שינויים', client_found: 'לקוח שמור נמצא — פרטים מולאו', client_found_no_name: 'כתובת ויישוב נטענו — הזן שם', clients_title: 'לקוחות תנחום גז (רשומה אחרונה)', btn_select: 'בחר', btn_cancel_select: 'ביטול', btn_delete_selected: 'מחק נבחרים', confirm_delete_selected: 'למחוק {n} לקוחות נבחרים?', btn_sync_clients: 'ייבא מהזמנות', btn_save_client: 'שמור לקוח', lbl_actions: 'פעולות', btn_edit: 'ערוך', prompt_edit_name: 'שם הלקוח:', missing_name: 'ללא שם', btn_use: 'הזמן', confirm_delete_client: 'למחוק לקוח?', empty_clients: 'אין לקוחות שמורים.', lbl_filter_ishuv: 'סנן יישוב', lbl_status: 'סטטוס', lbl_range: 'תקופה', st_pending: 'ממתינות', st_all: 'הכל', st_delivered: 'נמסרו', st_unpaid: 'לגבייה', st_paid: 'שולמו', btn_clear_filters: 'נקה', badge_delivered: 'נמסר', badge_pending: 'ממתין', badge_paid_full: 'נמסר ושולם', btn_mark_delivered: 'נמסר', btn_paid: '✓ שולם', btn_mark_paid: 'שולם', btn_pay_req: 'גבייה', btn_delete: 'מחק', delivery_grace_msg: 'נמסר: {cliente} — יוסתר בעוד', btn_keep_here: 'השאר כאן', btn_hide_now: 'הסתר עכשיו', confirm_delete: 'למחוק הזמנה?', empty_orders: 'אין הזמנות לסינון זה.', group_orders: 'הזמנות', group_cylinders: 'יחידות', reports_title: 'דוחות תלת-ממד דינמיים • תנחום גז', reports_subtitle: 'עמודות תלת-ממד ועוגה מופרדת המתכנסות למרכז', rep_live_badge: 'חי', btn_recalc: 'חשב מחדש', btn_copy_report: 'העתק סיכום', btn_share_wa: 'שתף בוואטסאפ', rep_avg_label: 'ממוצע/הזמנה', rep_trend_title: 'מגמת יחידות בתקופה (עמודות 3D)', rep_trend_hint: 'העבר עכבר על עמודה לפרטים', rep_top_refs: 'מק"טים שנמסרו הכי הרבה', rep_top_refs_hint: 'דירוג מונפש לפי כמות יחידות', rep_ishuv_donut: 'חלוקה לפי יישוב (עוגת 3D)', rep_ishuv_donut_hint: 'פלחים מופרדים — לחץ על יישוב לצפייה במשלוחים', rep_ishuv_bars: 'ניהול לפי יישוב (שולם / לגבייה / ממתין)', rep_ishuv_bars_hint: 'השוואת סטטוס הזמנות ובלונים', rep_share_preview: 'תצוגה מקדימה לשיתוף', report_copied: 'הסיכום הועתק.', excel_title: 'ייבוא וייצוא אקסל (.xlsx)', btn_export_excel: 'הורד הזמנות / תבנית', btn_import_excel: 'העלה אקסל (.xlsx)', excel_hint: 'עמודות: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'הזמנות יובאו: ', cfg_themes_title: 'ערכות צבע (10 סגנונות)', cfg_nav_pos_title: 'מיקום תפריט הניווט', nav_pos_top: 'למעלה (אופקי)', nav_pos_left: 'שמאל (אנכי)', nav_pos_right: 'ימין (אנכי)', cfg_storage_note: 'הערה: נפח האחסון תלוי בשרת (Apps Script משתמש במקטעים; לג׳יגה-בייטים נדרש מסד נתונים/API או Drive).', cfg_country_title: 'קידומת מדינה ל-WhatsApp (למשל 972)', cfg_wa_title: 'תבנית WhatsApp לתשלום (Bit / PayBox)', cfg_ishuvim_title: 'יישובים (מופרדים בפסיק)', cfg_products_title: 'מוצרים / בלונים (מופרדים בפסיק)', btn_save: 'שמור', btn_save_masters: 'שמור נתוני אב', logs_title: 'לוג מפורט של שליחה, קבלה ותגובה', logs_hint: '300 אירועים אחרונים עם reqId, זמן תגובה, בתים ו-HTTP', btn_copy_logs: 'העתק', btn_export_logs: 'הורד JSON', btn_clear_logs: 'נקה לוג', empty_logs: 'אין רשומות בלוג.', logs_copied: 'הלוג הועתק.', sync_local: 'מקומי', sync_loading: 'טוען...', sync_saving: 'מסנכרן...', sync_ok: 'ענן OK', sync_err: 'ממתין לענן' }
+      es: { dir: 'ltr', nav_dash: 'Panel', nav_new: 'Nuevo Pedido', nav_dispatch: 'Despachos', nav_clients: 'Clientes', nav_reports: 'Reportes', nav_excel: 'Excel', nav_cfg: 'Configuración', nav_logs: 'Log', kpi_title: 'Panel • תנחום גז', kpi_total: 'Pedidos', kpi_pending: 'Por Entregar', kpi_delivered: 'Entregados', kpi_unpaid: 'Por Cobrar', kpi_paid: 'Pagados', kpi_sub_total: 'En el rango', kpi_sub_pending: 'En ruta / cola', kpi_sub_delivered: 'Completados', kpi_sub_unpaid: 'Entregados sin pagar', kpi_sub_paid: 'Cobrado', rng_all: 'Todo', rng_today: 'Hoy', rng_week: 'Semana', rng_month: 'Mes', rng_year: 'Año', rng_from: 'Desde', rng_to: 'Hasta', rng_desc_all: 'Mostrando: Histórico completo', rng_desc_today: 'Mostrando: Hoy', rng_desc_week: 'Mostrando: Semana actual', rng_desc_month: 'Mostrando: Mes actual', rng_desc_year: 'Mostrando: Año actual', rng_desc_custom: 'Mostrando: Rango', ref_totals_title: 'Total por Referencia (Unidades virtuales)', empty_refs: 'No hay unidades pedidas en este rango.', final_summary_title: 'Total General y por Ishuv', total_cylinders_label: 'Total Unidades', delivered_cylinders_label: 'Entregadas', cons_title: 'Consolidado por Ishuv', cons_hint: 'Haz clic en una fila para ver sus pedidos', cons_cylinders: 'Total Unidades', cons_breakdown: 'Detalle por Balón', cons_grand_total: 'TOTAL GENERAL', new_order_title: 'Registrar Nuevo Pedido — תנחום גז', lbl_client: 'Cliente', lbl_phone: 'Celular', lbl_ishuv: 'Ishuv', lbl_date: 'Fecha', lbl_address: 'Dirección', lbl_items: 'Referencias / Balones del Pedido', btn_add_item: '+ Agregar referencia', btn_save_order: 'Guardar Pedido', edit_order_title: 'Editar Pedido', btn_save_changes: 'Guardar cambios', client_found: 'Cliente guardado — datos autocompletados', client_found_no_name: 'Dirección e Ishuv cargados — escribe el nombre para guardarlo', clients_title: 'Clientes תנחום גז (último registro por celular)', btn_select: 'Seleccionar', btn_cancel_select: 'Cancelar', btn_delete_selected: 'Borrar seleccionados', confirm_delete_selected: '¿Eliminar {n} clientes seleccionados?', btn_sync_clients: 'Importar desde pedidos', btn_save_client: 'Guardar Cliente', lbl_actions: 'Acciones', btn_edit: 'Editar', prompt_edit_name: 'Nombre del cliente:', missing_name: 'Sin nombre', btn_use: 'Pedir', confirm_delete_client: '¿Eliminar este cliente de la libreta?', empty_clients: 'Sin clientes guardados.', lbl_filter_ishuv: 'Filtrar Ishuv', lbl_status: 'Estado', lbl_range: 'Período', st_pending: 'Pendientes', st_all: 'Todos', st_delivered: 'Entregados', st_unpaid: 'Por Cobrar', st_paid: 'Pagados', btn_clear_filters: 'Limpiar', badge_delivered: 'Entregado', badge_pending: 'Pendiente', badge_paid_full: 'Entregado y Pagado', btn_mark_delivered: 'Entregado', btn_paid: '✓ Pagado', btn_mark_paid: 'Pagado', btn_pay_req: 'Cobrar', btn_delete: 'Borrar', delivery_grace_msg: 'Entregado: {cliente} — se ocultará del filtro en', btn_keep_here: 'Mantener aquí', btn_hide_now: 'Ocultar ya', confirm_delete: '¿Seguro que deseas borrar este pedido?', empty_orders: 'Sin pedidos para este filtro.', group_orders: 'pedidos', group_cylinders: 'unidades', reports_title: 'Reportes 3D Dinámicos • תנחום גז', rep_live_badge: 'En vivo', rep_calc_at: 'Calculado a las', btn_recalc: 'Recalcular', btn_copy_report: 'Copiar resumen', btn_share_wa: 'Compartir WhatsApp', rep_highlights_title: 'Lo más importante', rep_top_ishuv_lbl: 'Ishuv con más volumen', rep_top_prod_lbl: 'Producto líder', rep_pending_lbl: 'Pedidos por entregar', rep_unpaid_lbl: 'Entregados sin cobrar', rep_ishuv_bars: 'Gestión por Ishuv (Cobrado / Por cobrar / Pendiente)', rep_drag_hint: 'Arrastra para girar. Las cifras son unidades.', rep_donut_title: 'Unidades por producto', rep_detail_table: 'Detalle por Ishuv', rep_share_preview: 'Vista previa para compartir', report_copied: 'Resumen copiado al portapapeles.', excel_title: 'Carga y Exportación Masiva Excel (.xlsx)', btn_export_excel: 'Descargar Pedidos / Plantilla', btn_import_excel: 'Subir Excel (.xlsx)', excel_hint: 'Columnas: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'Pedidos importados: ', cfg_themes_title: 'Temas de Color (10 estilos)', cfg_nav_pos_title: 'Posición del Menú de Navegación', nav_pos_top: 'Arriba (Horizontal)', nav_pos_left: 'Izquierda (Vertical)', nav_pos_right: 'Derecha (Vertical)', cfg_storage_note: 'Nota: El límite real de volumen depende del backend (Apps Script usa fragmentos en PropertiesService; para gigas reales se requiere BD/API o Drive).', cfg_country_title: 'Código de País para WhatsApp (ej. 972)', cfg_wa_title: 'Plantilla WhatsApp Cobro (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (separados por coma)', cfg_products_title: 'Productos / Balones (separados por coma)', btn_save: 'Guardar', btn_save_masters: 'Guardar Maestros', logs_title: 'Log Forense de Envío, Recepción y Respuesta', logs_hint: 'Últimos 300 eventos con reqId, latencia, bytes, HTTP y cuerpo', btn_copy_logs: 'Copiar', btn_export_logs: 'Descargar JSON', btn_clear_logs: 'Limpiar log', empty_logs: 'Sin registros en el log.', logs_copied: 'Log copiado al portapapeles.', sync_local: 'Local', sync_loading: 'Cargando...', sync_saving: 'Sincronizando...', sync_ok: 'Nube OK', sync_err: 'Pendiente Nube' },
+      en: { dir: 'ltr', nav_dash: 'Dashboard', nav_new: 'New Order', nav_dispatch: 'Dispatch', nav_clients: 'Clients', nav_reports: 'Reports', nav_excel: 'Excel', nav_cfg: 'Settings', nav_logs: 'Logs', kpi_title: 'Dashboard • תנחום גז', kpi_total: 'Orders', kpi_pending: 'Pending', kpi_delivered: 'Delivered', kpi_unpaid: 'Unpaid', kpi_paid: 'Paid', kpi_sub_total: 'In range', kpi_sub_pending: 'Awaiting route', kpi_sub_delivered: 'Completed', kpi_sub_unpaid: 'Delivered unpaid', kpi_sub_paid: 'Collected', rng_all: 'All', rng_today: 'Today', rng_week: 'Week', rng_month: 'Month', rng_year: 'Year', rng_from: 'From', rng_to: 'To', rng_desc_all: 'Showing: All history', rng_desc_today: 'Showing: Today', rng_desc_week: 'Showing: This week', rng_desc_month: 'Showing: This month', rng_desc_year: 'Showing: This year', rng_desc_custom: 'Showing: Range', ref_totals_title: 'Totals by Reference (Virtual units)', empty_refs: 'No units ordered in this range.', final_summary_title: 'Grand Total & by Ishuv', total_cylinders_label: 'Total Units', delivered_cylinders_label: 'Delivered', cons_title: 'Summary by Ishuv', cons_hint: 'Click any row to view its orders', cons_cylinders: 'Total Units', cons_breakdown: 'Breakdown by Type', cons_grand_total: 'GRAND TOTAL', new_order_title: 'Create New Order — תנחום גז', lbl_client: 'Customer', lbl_phone: 'Mobile', lbl_ishuv: 'Ishuv', lbl_date: 'Date', lbl_address: 'Address', lbl_items: 'Order Items / Cylinders', btn_add_item: '+ Add item', btn_save_order: 'Save Order', edit_order_title: 'Edit Order', btn_save_changes: 'Save changes', client_found: 'Saved client found — details autofilled', client_found_no_name: 'Address & Ishuv loaded — enter name to save', clients_title: 'Clients תנחום גז (latest record per mobile)', btn_select: 'Select', btn_cancel_select: 'Cancel', btn_delete_selected: 'Delete selected', confirm_delete_selected: 'Delete {n} selected clients?', btn_sync_clients: 'Sync from orders', btn_save_client: 'Save Client', lbl_actions: 'Actions', btn_edit: 'Edit', prompt_edit_name: 'Customer name:', missing_name: 'No name', btn_use: 'Order', confirm_delete_client: 'Delete this client from directory?', empty_clients: 'No saved clients.', lbl_filter_ishuv: 'Filter Ishuv', lbl_status: 'Status', lbl_range: 'Period', st_pending: 'Pending', st_all: 'All', st_delivered: 'Delivered', st_unpaid: 'Unpaid', st_paid: 'Paid', btn_clear_filters: 'Clear', badge_delivered: 'Delivered', badge_pending: 'Pending', badge_paid_full: 'Delivered & Paid', btn_mark_delivered: 'Delivered', btn_paid: '✓ Paid', btn_mark_paid: 'Paid', btn_pay_req: 'Collect', btn_delete: 'Delete', delivery_grace_msg: 'Delivered: {cliente} — hides from filter in', btn_keep_here: 'Keep here', btn_hide_now: 'Hide now', confirm_delete: 'Delete this order?', empty_orders: 'No orders match this filter.', group_orders: 'orders', group_cylinders: 'units', reports_title: 'Dynamic 3D Reports • תנחום גז', rep_live_badge: 'Live', rep_calc_at: 'Calculated at', btn_recalc: 'Recalculate', btn_copy_report: 'Copy summary', btn_share_wa: 'Share WhatsApp', rep_highlights_title: 'Highlights', rep_top_ishuv_lbl: 'Top Ishuv by volume', rep_top_prod_lbl: 'Top product', rep_pending_lbl: 'Pending orders', rep_unpaid_lbl: 'Delivered unpaid', rep_ishuv_bars: 'Ishuv Management (Paid / Unpaid / Pending)', rep_drag_hint: 'Drag to rotate. Numbers are units.', rep_donut_title: 'Units by product', rep_detail_table: 'Ishuv details', rep_share_preview: 'Share preview', report_copied: 'Summary copied to clipboard.', excel_title: 'Bulk Excel Import / Export (.xlsx)', btn_export_excel: 'Download Orders / Template', btn_import_excel: 'Upload Excel (.xlsx)', excel_hint: 'Columns: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'Orders imported: ', cfg_themes_title: 'Color Themes (10 styles)', cfg_nav_pos_title: 'Navigation Menu Position', nav_pos_top: 'Top (Horizontal)', nav_pos_left: 'Left (Vertical)', nav_pos_right: 'Right (Vertical)', cfg_storage_note: 'Note: Real storage capacity depends on the backend (Apps Script uses chunked PropertiesService; gigabytes require a DB/API or Drive).', cfg_country_title: 'WhatsApp Country Code (e.g. 972)', cfg_wa_title: 'WhatsApp Payment Template (Bit / PayBox)', cfg_ishuvim_title: 'Ishuvim (comma separated)', cfg_products_title: 'Products / Cylinders (comma separated)', btn_save: 'Save', btn_save_masters: 'Save Master Data', logs_title: 'Forensic Request / Response Logs', logs_hint: 'Last 300 events with reqId, latency, bytes, HTTP & body', btn_copy_logs: 'Copy', btn_export_logs: 'Download JSON', btn_clear_logs: 'Clear logs', empty_logs: 'No log entries.', logs_copied: 'Logs copied to clipboard.', sync_local: 'Local', sync_loading: 'Loading...', sync_saving: 'Syncing...', sync_ok: 'Cloud OK', sync_err: 'Queued' },
+      he: { dir: 'rtl', nav_dash: 'לוח בקרה', nav_new: 'הזמנה חדשה', nav_dispatch: 'משלוחים', nav_clients: 'לקוחות', nav_reports: 'דוחות', nav_excel: 'אקסל', nav_cfg: 'הגדרות', nav_logs: 'לוג', kpi_title: 'לוח בקרה • תנחום גז', kpi_total: 'הזמנות', kpi_pending: 'ממתינות', kpi_delivered: 'נמסרו', kpi_unpaid: 'לגבייה', kpi_paid: 'שולמו', kpi_sub_total: 'בטווח', kpi_sub_pending: 'בדרך / תור', kpi_sub_delivered: 'הושלמו', kpi_sub_unpaid: 'נמסרו ללא תשלום', kpi_sub_paid: 'נגבה', rng_all: 'הכל', rng_today: 'היום', rng_week: 'שבוע', rng_month: 'חודש', rng_year: 'שנה', rng_from: 'מ-', rng_to: 'עד', rng_desc_all: 'מציג: כל ההיסטוריה', rng_desc_today: 'מציג: היום', rng_desc_week: 'מציג: השבוע', rng_desc_month: 'מציג: החודש', rng_desc_year: 'מציג: השנה', rng_desc_custom: 'מציג: טווח', ref_totals_title: 'סה"כ לפי מק"ט (יחידות וירטואליות)', empty_refs: 'אין יחידות בטווח.', final_summary_title: 'סה"כ כללי ולפי יישוב', total_cylinders_label: 'סה"כ יחידות', delivered_cylinders_label: 'נמסרו', cons_title: 'סיכום לפי יישוב', cons_hint: 'לחץ על שורה לצפייה בהזמנות', cons_cylinders: 'סה"כ יחידות', cons_breakdown: 'פירוט לפי סוג', cons_grand_total: 'סה"כ כללי', new_order_title: 'הזמנה חדשה • תנחום גז', lbl_client: 'לקוח', lbl_phone: 'נייד', lbl_ishuv: 'יישוב', lbl_date: 'תאריך', lbl_address: 'כתובת', lbl_items: 'פריטי הזמנה', btn_add_item: '+ הוסף פריט', btn_save_order: 'שמור הזמנה', edit_order_title: 'עריכת הזמנה', btn_save_changes: 'שמור שינויים', client_found: 'לקוח שמור נמצא — פרטים מולאו', client_found_no_name: 'כתובת ויישוב נטענו — הזן שם', clients_title: 'לקוחות תנחום גז (רשומה אחרונה)', btn_select: 'בחר', btn_cancel_select: 'ביטול', btn_delete_selected: 'מחק נבחרים', confirm_delete_selected: 'למחוק {n} לקוחות נבחרים?', btn_sync_clients: 'ייבא מהזמנות', btn_save_client: 'שמור לקוח', lbl_actions: 'פעולות', btn_edit: 'ערוך', prompt_edit_name: 'שם הלקוח:', missing_name: 'ללא שם', btn_use: 'הזמן', confirm_delete_client: 'למחוק לקוח?', empty_clients: 'אין לקוחות שמורים.', lbl_filter_ishuv: 'סנן יישוב', lbl_status: 'סטטוס', lbl_range: 'תקופה', st_pending: 'ממתינות', st_all: 'הכל', st_delivered: 'נמסרו', st_unpaid: 'לגבייה', st_paid: 'שולמו', btn_clear_filters: 'נקה', badge_delivered: 'נמסר', badge_pending: 'ממתין', badge_paid_full: 'נמסר ושולם', btn_mark_delivered: 'נמסר', btn_paid: '✓ שולם', btn_mark_paid: 'שולם', btn_pay_req: 'גבייה', btn_delete: 'מחק', delivery_grace_msg: 'נמסר: {cliente} — יוסתר בעוד', btn_keep_here: 'השאר כאן', btn_hide_now: 'הסתר עכשיו', confirm_delete: 'למחוק הזמנה?', empty_orders: 'אין הזמנות לסינון זה.', group_orders: 'הזמנות', group_cylinders: 'יחידות', reports_title: 'דוחות תלת-ממד דינמיים • תנחום גז', rep_live_badge: 'חי', rep_calc_at: 'חושב ב-', btn_recalc: 'חשב מחדש', btn_copy_report: 'העתק סיכום', btn_share_wa: 'שתף בוואטסאפ', rep_highlights_title: 'הכי חשוב', rep_top_ishuv_lbl: 'יישוב עם הכי הרבה נפח', rep_top_prod_lbl: 'מוצר מוביל', rep_pending_lbl: 'הזמנות למסירה', rep_unpaid_lbl: 'נמסרו ללא גבייה', rep_ishuv_bars: 'ניהול לפי יישוב (שולם / לגבייה / ממתין)', rep_drag_hint: 'גרור לסיבוב. המספרים הם יחידות.', rep_donut_title: 'יחידות לפי מוצר', rep_detail_table: 'פירוט לפי יישוב', rep_share_preview: 'תצוגה מקדימה לשיתוף', report_copied: 'הסיכום הועתק.', excel_title: 'ייבוא וייצוא אקסל (.xlsx)', btn_export_excel: 'הורד הזמנות / תבנית', btn_import_excel: 'העלה אקסל (.xlsx)', excel_hint: 'עמודות: Cliente, Telefono, Ishuv, Direccion, Producto, Cantidad, Fecha', imported_msg: 'הזמנות יובאו: ', cfg_themes_title: 'ערכות צבע (10 סגנונות)', cfg_nav_pos_title: 'מיקום תפריט הניווט', nav_pos_top: 'למעלה (אופקי)', nav_pos_left: 'שמאל (אנכי)', nav_pos_right: 'ימין (אנכי)', cfg_storage_note: 'הערה: נפח האחסון תלוי בשרת (Apps Script משתמש במקטעים; לג׳יגה-בייטים נדרש מסד נתונים/API או Drive).', cfg_country_title: 'קידומת מדינה ל-WhatsApp (למשל 972)', cfg_wa_title: 'תבנית WhatsApp לתשלום (Bit / PayBox)', cfg_ishuvim_title: 'יישובים (מופרדים בפסיק)', cfg_products_title: 'מוצרים / בלונים (מופרדים בפסיק)', btn_save: 'שמור', btn_save_masters: 'שמור נתוני אב', logs_title: 'לוג מפורט של שליחה, קבלה ותגובה', logs_hint: '300 אירועים אחרונים עם reqId, זמן תגובה, בתים ו-HTTP', btn_copy_logs: 'העתק', btn_export_logs: 'הורד JSON', btn_clear_logs: 'נקה לוג', empty_logs: 'אין רשומות בלוג.', logs_copied: 'הלוג הועתק.', sync_local: 'מקומי', sync_loading: 'טוען...', sync_saving: 'מסנכרן...', sync_ok: 'ענן OK', sync_err: 'ממתין לענן' }
     };
 
     function t(key) { return (I18N[curLang] && I18N[curLang][key]) || I18N.es[key] || key; }
@@ -1243,7 +1173,6 @@
 
     function renderConsolidated() { const scopedOrders = getPanelOrders(), map = {}, byRef = {}; let grandOrders = 0, grandPending = 0, grandUnpaid = 0, grandPaid = 0, grandCylinders = 0, deliveredCylinders = 0; scopedOrders.forEach(o => { if (!map[o.ishuv]) map[o.ishuv] = { total: 0, pending: 0, unpaid: 0, paid: 0, cylinders: 0, byProd: {} }; const g = map[o.ishuv]; g.total++; grandOrders++; if (!o.delivered) { g.pending++; grandPending++; } if (o.paid) { g.paid++; grandPaid++; } else if (o.delivered) { g.unpaid++; grandUnpaid++; } normalizeOrderItems(o).forEach(it => { g.cylinders += it.qty; grandCylinders += it.qty; if (o.delivered) deliveredCylinders += it.qty; g.byProd[it.product] = (g.byProd[it.product] || 0) + it.qty; if (!byRef[it.product]) byRef[it.product] = { total: 0, pending: 0, unpaid: 0 }; byRef[it.product].total += it.qty; if (!o.delivered) byRef[it.product].pending += it.qty; if (o.delivered && !o.paid) byRef[it.product].unpaid += it.qty; }); }); const ishuvKeys = Object.keys(map).sort(); consolidatedTable.innerHTML = ishuvKeys.map(ish => { const g = map[ish], breakdown = Object.entries(g.byProd).map(([p, q]) => `<span class="inline-block bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md text-xs me-1 mb-1">${escapeHtml(p)}: <b>${q}</b></span>`).join(''); return `<tr onclick="goToOrders('all', '${ish.replace(/'/g, "\\'")}')" class="ios-card hover:bg-blue-50/70 cursor-pointer"><td class="px-3.5 py-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(ish)}</td><td class="px-3 py-3 text-center font-semibold tabular-nums">${g.total}</td><td class="px-3 py-3 text-center font-semibold text-amber-600 tabular-nums">${g.pending}</td><td class="px-3 py-3 text-center font-semibold text-rose-600 tabular-nums">${g.unpaid}</td><td class="px-3 py-3 text-center font-semibold text-teal-700 tabular-nums">${g.paid}</td><td class="px-3 py-3 text-center font-extrabold text-primary tabular-nums">${g.cylinders}</td><td class="px-3.5 py-3">${breakdown}</td></tr>`; }).join('') || `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400 text-sm">${t('empty_orders')}</td></tr>`; consolidatedFooter.innerHTML = `<tr><td class="px-3.5 py-3">${t('cons_grand_total')}</td><td class="px-3 py-3 text-center tabular-nums">${grandOrders}</td><td class="px-3 py-3 text-center text-amber-300 tabular-nums">${grandPending}</td><td class="px-3 py-3 text-center text-rose-300 tabular-nums">${grandUnpaid}</td><td class="px-3 py-3 text-center text-teal-300 tabular-nums">${grandPaid}</td><td class="px-3 py-3 text-center text-emerald-300 tabular-nums">${grandCylinders}</td><td class="px-3.5 py-3 text-xs font-normal text-slate-300">${ishuvKeys.length} Ishuvim</td></tr>`; const refEntries = Object.entries(byRef).filter(([, r]) => r.total > 0); refTotalsGrid.innerHTML = refEntries.map(([prod, r]) => `<div class="border border-slate-200/80 rounded-2xl p-3.5 bg-slate-50/70 flex flex-col justify-between gap-2"><div class="text-xs font-bold text-slate-700 truncate">${escapeHtml(prod)}</div><div class="text-2xl font-black text-primary tabular-nums">${r.total}</div><div class="flex items-center justify-between text-[11px] text-slate-500 pt-1.5 border-t border-slate-200/70"><span>${t('kpi_pending')}: <b>${r.pending}</b></span><span>${t('kpi_unpaid')}: <b>${r.unpaid}</b></span></div></div>`).join('') || `<div class="col-span-full text-xs text-slate-400 py-2">${t('empty_refs')}</div>`; panelDeliveredCylindersBadge.textContent = `${t('delivered_cylinders_label')}: ${deliveredCylinders}`; panelGrandCylindersBadge.textContent = `${t('total_cylinders_label')}: ${grandCylinders}`; panelGrandTotalPill.textContent = `${t('cons_grand_total')}: ${grandCylinders} ${t('group_cylinders')}`; panelIshuvTotalsChips.innerHTML = ishuvKeys.map(ish => `<button type="button" onclick="goToOrders('all', '${ish.replace(/'/g, "\\'")}')" class="ios-press bg-slate-100 hover:bg-slate-200/80 border border-slate-200/70 px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2"><span>${escapeHtml(ish)}</span><span class="bg-primary text-white px-2 py-0.5 rounded-full tabular-nums">${map[ish].cylinders}</span></button>`).join('') || `<span class="text-xs text-slate-400">${t('empty_orders')}</span>`; }
     function renderOrders() { const fi = fIshuv.value, fd = fDate.value, fs = fStatus.value; const list = state.orders.filter(o => { if (deliveryGraceIds.has(o.id)) return true; if (fi && o.ishuv !== fi) return false; if (fd && o.date !== fd) return false; if (fs === 'pending' && o.delivered) return false; if (fs === 'delivered' && !o.delivered) return false; if (fs === 'unpaid' && (!o.delivered || o.paid)) return false; if (fs === 'paid' && !o.paid) return false; return true; }); if (!list.length) { ordersList.innerHTML = `<div class="text-sm text-slate-500 surface-card p-5 rounded-2xl">${t('empty_orders')}</div>`; return; } const groups = {}; list.forEach(o => { (groups[o.ishuv] = groups[o.ishuv] || []).push(o); }); ordersList.innerHTML = Object.keys(groups).sort().map(ishuv => { const items = groups[ishuv], cylSum = items.reduce((a, x) => a + normalizeOrderItems(x).reduce((s, it) => s + it.qty, 0), 0); const cards = items.map(o => { let cardBg = 'bg-white border-amber-400', badgeCls = 'bg-amber-100 text-amber-800', badgeTxt = t('badge_pending'); if (o.delivered && o.paid) { cardBg = 'bg-emerald-100/80 border-emerald-700'; badgeCls = 'bg-emerald-800 text-white'; badgeTxt = t('badge_paid_full'); } else if (o.delivered) { cardBg = 'bg-emerald-50/90 border-emerald-500'; badgeCls = 'bg-emerald-100 text-emerald-800'; badgeTxt = t('badge_delivered'); } const waHref = buildWaUrl(o.phone), graceRing = deliveryGraceIds.has(o.id) ? 'ring-2 ring-emerald-500' : ''; const itemsBadges = normalizeOrderItems(o).map(it => `<span class="inline-block bg-slate-900/5 px-2.5 py-1 rounded-lg text-xs font-semibold me-1.5 mb-1">${escapeHtml(it.product)} × ${it.qty}</span>`).join(''); const localPhone = toLocalPhone(o.phone); const editBtn = `<button onclick="openEditOrderModal('${o.id}')" title="${t('edit_order_title')}" class="ios-press bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-2 rounded-xl font-bold">✎</button>`; const actionsHtml = !o.delivered ? `<a href="${waHref}" target="_blank" class="ios-press bg-green-600 text-white px-3 py-2 rounded-xl font-semibold text-center flex-1 sm:flex-initial">WhatsApp</a><a href="https://waze.com/ul?q=${encodeURIComponent(o.address + ' ' + o.ishuv)}" target="_blank" class="ios-press bg-sky-500 text-white px-3 py-2 rounded-xl font-semibold text-center flex-1 sm:flex-initial">Waze</a>${editBtn}<button onclick="toggleDelivered('${o.id}')" class="ios-press bg-primary text-white px-3.5 py-2 rounded-xl font-bold flex-1 sm:flex-initial">${t('btn_mark_delivered')}</button><button onclick="deleteOrder('${o.id}')" class="ios-press bg-slate-800 text-white px-3 py-2 rounded-xl font-semibold hover:bg-red-700">${t('btn_delete')}</button>` : `<a href="${waHref}" target="_blank" class="ios-press bg-green-600 text-white px-3 py-2 rounded-xl font-semibold text-center flex-1 sm:flex-initial">WhatsApp</a><a href="https://waze.com/ul?q=${encodeURIComponent(o.address + ' ' + o.ishuv)}" target="_blank" class="ios-press bg-sky-500 text-white px-3 py-2 rounded-xl font-semibold text-center flex-1 sm:flex-initial">Waze</a>${editBtn}${!o.paid ? `<button onclick="sendPayWa('${o.id}')" class="ios-press bg-purple-600 text-white px-3 py-2 rounded-xl font-semibold">${t('btn_pay_req')}</button>` : ''}<button onclick="togglePaid('${o.id}')" class="ios-press ${o.paid ? 'bg-emerald-700' : 'bg-rose-500'} text-white px-3 py-2 rounded-xl font-bold">${o.paid ? t('btn_paid') : t('btn_mark_paid')}</button><button onclick="deleteOrder('${o.id}')" class="ios-press bg-slate-800 text-white px-3 py-2 rounded-xl font-semibold hover:bg-red-700">${t('btn_delete')}</button>`; return `<div class="${cardBg} ${graceRing} ios-card p-4 rounded-2xl shadow-sm border border-slate-200/70 border-s-4 space-y-2.5"><div class="flex justify-between items-start gap-2"><div class="min-w-0"><div class="font-extrabold text-base leading-tight truncate text-slate-900">${escapeHtml(o.client)}</div><div class="text-[11px] font-mono text-slate-400 mt-0.5">#${escapeHtml(o.id)}</div></div><span class="text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap shrink-0 ${badgeCls}">${badgeTxt}</span></div><div class="text-xs text-slate-600 leading-relaxed">${escapeHtml(o.ishuv)} • ${escapeHtml(o.address)} • ${escapeHtml(o.date)} • <span class="font-mono font-semibold text-slate-800">${escapeHtml(localPhone)}</span></div><div class="pt-0.5">${itemsBadges}</div><div class="flex flex-wrap gap-2 pt-2 text-xs">${actionsHtml}</div></div>`; }).join(''); return `<div class="space-y-3"><div class="flex items-center justify-between surface-card px-4 py-2.5 rounded-2xl"><h3 class="font-extrabold text-sm text-slate-900">${escapeHtml(ishuv)}</h3><span class="text-xs font-bold text-slate-600">${items.length} ${t('group_orders')} • ${cylSum} ${t('group_cylinders')}</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">${cards}</div></div>`; }).join(''); }
-    function getCylinderColor(name) { const n = String(name || '').toLowerCase(); if (n.includes('48')) return '#dc2626'; if (n.includes('camping') || n.includes('5')) return '#16a34a'; if (n.includes('industrial')) return '#0f172a'; return '#2563eb'; }
     function renderKpisAndStock() { const scoped = getPanelOrders(), total = scoped.length, pending = scoped.filter(o => !o.delivered).length, delivered = scoped.filter(o => o.delivered).length, unpaid = scoped.filter(o => o.delivered && !o.paid).length, paid = scoped.filter(o => o.paid).length; kpiTotal.textContent = total; kpiPending.textContent = pending; kpiDelivered.textContent = delivered; kpiDeliveredPct.textContent = `${total ? Math.round((delivered / total) * 100) : 0}%`; kpiUnpaid.textContent = unpaid; kpiPaid.textContent = paid; }
     function renderAll() { renderKpisAndStock(); const prevFI = fIshuv.value, prevCI = cIshuv.value, prevRI = rIshuv?.value || '', ishOpts = state.ishuvim.map(i => `<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`).join(''); oIshuv.innerHTML = ishOpts; cIshuv.innerHTML = ishOpts; if (prevCI && state.ishuvim.includes(prevCI)) cIshuv.value = prevCI; fIshuv.innerHTML = `<option value="">${t('st_all')}</option>` + ishOpts; fIshuv.value = prevFI; if (rIshuv) { rIshuv.innerHTML = `<option value="">${t('st_all')}</option>` + ishOpts; rIshuv.value = prevRI; } const currentRows = [...document.querySelectorAll('#orderItemsContainer .order-item-row')].map(r => ({ prod: r.querySelector('.item-product').value, qty: r.querySelector('.item-qty').value })); if (!currentRows.length) resetOrderItemsContainer(); else { document.getElementById('orderItemsContainer').innerHTML = ''; currentRows.forEach(r => addOrderItemRow(r.prod, r.qty)); } cfgCountryCode.value = state.countryCode || '972'; cfgWaTemplate.value = state.waTemplate; cfgIshuvim.value = state.ishuvim.join(', '); cfgProducts.value = state.products.join(', '); applyTheme(state.theme, state.themeId); renderNavMenus(); updateRangeButtons(); renderConsolidated(); renderOrders(); renderClients(); renderReports(false); setSyncBadge(cloudStatusKey); }
 
